@@ -47,12 +47,19 @@ These were raised as concerns while writing the spec, and the user agreed each c
    `npm run seed` deletes every change, so it asks the user to type `yes` before it does anything.
    The tests skip the question with a flag.
 
+## Chosen look
+
+The user chose mockup B, "Command" (`docs/mockups/b-command-*`), on 2026-11-27, for its dense, data-forward dashboard, compact cards and prominent figures.
+Changes from the mockup as first drawn: the sidebar is replaced by a top bar, the content uses the full screen, and the layout is responsive.
+The build follows the mockup's look: compact 10 pixel panels, large JetBrains Mono figures, tiles with small trend lines, a stepped funnel beside the revenue chart, and pipeline columns with a tinted header and a bar showing each column's share of the open pipeline.
+
 ## Users and scope
 
 - One B2B salesperson, comfortable with software but not technical, working on a laptop or desktop in light mode.
-- Everything in the intent's "Not in the MVP" list stays out, including sign-in, dark mode, phone layouts, import and export.
-- Chrome on a screen at least 1280 pixels wide is the supported setup.
-  The layout must still be usable down to 1024 pixels wide.
+- Everything in the intent's "Not in the MVP" list stays out, including sign-in, dark mode, import and export.
+- Chrome is the supported browser.
+- The layout is responsive: it uses the full width of the window and works from 360 to 2560 pixels wide, with no sideways scrolling of the page.
+  Laptop and desktop screens are the main target; on smaller screens everything still fits and works.
 
 ## Data model
 
@@ -141,9 +148,15 @@ Indexes on every foreign key, on each table's `name`, on `contacts.status`, on `
 
 ### Layout
 
-- A fixed left sidebar, 240 pixels wide, with the Accountable name and the five sections in this order: Dashboard, Organizations, Contacts, Deals, Pipeline.
-  Each has a lucide icon, and the current one is highlighted with a Sea Green tint.
-- The main area has the page title and the page's main action (such as "Add deal") at the top, then the content.
+- There's no sidebar.
+  A solid Midnight top bar, about 60 pixels tall and fixed to the top of the window, holds the Accountable mark and name and the five sections in this order: Dashboard, Organizations, Contacts, Deals, Pipeline.
+  Each has a lucide icon and a Sea Mist label, and the current one is shown in Sea Green.
+- Below about 900 pixels the section labels shrink to icons, and below about 600 pixels the sections move into a menu button.
+- The content fills the full width under the top bar, with 24 to 32 pixels of padding at the sides and no maximum width.
+- The page title and the page's main action (such as "Add deal") sit at the top of the content.
+- Dashboard: the four figure tiles sit four across, then two by two, then one per row as the window narrows; the chart rows stack the same way, and charts scale with their panels.
+- Pipeline: the six columns fill the width at 1280 pixels and wider; on narrower windows the board scrolls sideways inside itself, one column at a time.
+- Tables: on narrow windows, less important columns hide and the table scrolls sideways inside its panel.
 - Routes: `/`, `/organizations`, `/organizations/:id`, `/contacts`, `/contacts/:id`, `/deals`, `/deals/:id`, `/pipeline`.
   Each one can be opened directly and survives a refresh.
 - The page `<title>` names the page, such as "Deals - Accountable".

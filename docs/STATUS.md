@@ -9,3 +9,8 @@ The project has not started building yet.
 - 2026-11-27: Wrote `docs/spec.md` with the MVP's requirements and design (data model, rules, screens, look, API, performance and testing), following the brand skill (`docs/BRAND.md`).
   Nine concerns are listed at the top for the user to answer.
 - 2026-11-27: The user agreed all nine concerns in `docs/spec.md`, so they're now recorded as decisions.
+- 2026-11-27: Made three mockups of the dashboard and pipeline in `docs/mockups/`, each as two HTML pages with a Playwright screenshot beside it: `a-calm` (airy and quiet), `b-command` (dense, dark sidebar) and `c-bold` (large hero figure, tapered funnel).
+  Waiting for the user to choose one and record the choice in `docs/spec.md`.
+- 2026-11-27: The user chose mockup B (`b-command`), with a top bar in place of the sidebar, full-width content and a responsive layout.
+  Reworked the B mockups to match, with screenshots at 1440, 1024 and 390 pixels wide, and checked them from 360 to 2560 pixels with no sideways page scrolling.
+  Recorded the choice in `docs/spec.md` ("Chosen look" and "Layout"), and in `docs/intent.md` dropped "a layout for phones" from what is not in the MVP.

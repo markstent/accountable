@@ -44,7 +44,7 @@ Accountable comes with realistic sample data, so every screen looks alive the fi
 
 ### Look and feel
 
-The look follows Accountable's brand guidelines, which take priority over any general design guidance. The MVP is light mode, designed for a laptop or desktop screen.
+The look follows Accountable's brand guidelines, which take priority over any general design guidance. The MVP is light mode and responsive: it uses the full width of the window, is designed first for a laptop or desktop screen, and still fits and works on smaller screens.
 
 ## Affected users and systems
 
@@ -61,7 +61,7 @@ The look follows Accountable's brand guidelines, which take priority over any ge
 - It stays fast with up to about 5,000 records of each kind: every screen loads, searches and sorts in under a second.
 - Every change is kept: it's still there after a browser refresh, and every time the app starts it shows every change made before.
 - One documented command resets the data to the sample data, to start again from scratch.
-- Not in the MVP: sign-in, user accounts or several users; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
+- Not in the MVP: sign-in, user accounts or several users; a dark mode; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
 ## Success criteria
 
