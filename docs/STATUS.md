@@ -14,3 +14,6 @@ The project has not started building yet.
 - 2026-11-27: The user chose mockup B (`b-command`), with a top bar in place of the sidebar, full-width content and a responsive layout.
   Reworked the B mockups to match, with screenshots at 1440, 1024 and 390 pixels wide, and checked them from 360 to 2560 pixels with no sideways page scrolling.
   Recorded the choice in `docs/spec.md` ("Chosen look" and "Layout"), and in `docs/intent.md` dropped "a layout for phones" from what is not in the MVP.
+- 2026-11-27: Wrote `docs/plan.md` from the intent and spec, in four sections: the files that change, the order of work in eight phases (each a commit point), risks, and proof (the pytest, Vitest and Playwright tests, mapped to the success criteria).
+  No code written yet.
+- 2026-11-27: Added "Done looks like" to every phase in `docs/plan.md`: what someone can see and do in the app or the API once that phase is finished.
