@@ -1,0 +1,59 @@
+import { BarChart3 } from 'lucide-react'
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { EmptyState } from '../components/EmptyState'
+import type { Month } from '../lib/api'
+import { ChartTip, GRID, niceTicks, TICK } from './ChartTip'
+import { monthFull, monthYear, useMonthTick } from './months'
+
+export function WonLostChart({ months }: { months: Month[] }) {
+  const month = useMonthTick()
+  const empty = months.every((m) => m.won + m.lost === 0)
+  const ticks = niceTicks(Math.max(...months.flatMap((m) => [m.won, m.lost])), true)
+  return (
+    <section className="panel" aria-labelledby="wonlost-title">
+      <div className="ph">
+        <h2 id="wonlost-title">Deals won and lost</h2>
+        <div className="legend">
+          <span>
+            <i style={{ background: '#06D6A0' }} />
+            Won
+          </span>
+          <span>
+            <i style={{ background: '#F78C6B' }} />
+            Lost
+          </span>
+        </div>
+      </div>
+      {empty ? (
+        <EmptyState icon={BarChart3} title="No deals closed in the last 12 months" />
+      ) : (
+        <div
+          className="chart"
+          role="img"
+          aria-label={`Deals won and lost per month, ${monthFull(months[0].month)} to ${monthFull(months[months.length - 1].month)}`}
+        >
+          <ResponsiveContainer onResize={month.onResize} width="100%" aspect={1.8} maxHeight={230}>
+            <BarChart accessibilityLayer data={months} barGap={1} margin={{ top: 10, right: 4, bottom: 0, left: 0 }}>
+              <CartesianGrid vertical={false} stroke={GRID} />
+              <XAxis dataKey="month" tickFormatter={month.tick} tick={TICK} axisLine={false} tickLine={false} interval={0} />
+              <YAxis ticks={ticks} domain={[0, ticks[ticks.length - 1]]} allowDecimals={false} tick={TICK} axisLine={false} tickLine={false} width={26} />
+              <Tooltip
+                cursor={{ fill: 'rgba(7,59,76,.06)' }}
+                isAnimationActive={false}
+                content={({ active, payload }) =>
+                  active && payload?.length ? (
+                    <ChartTip title={monthYear(payload[0].payload.month)}>
+                      Won {payload[0].payload.won} &middot; Lost {payload[0].payload.lost}
+                    </ChartTip>
+                  ) : null
+                }
+              />
+              <Bar dataKey="won" fill="#06D6A0" radius={[2, 2, 0, 0]} isAnimationActive={false} />
+              <Bar dataKey="lost" fill="#F78C6B" radius={[2, 2, 0, 0]} isAnimationActive={false} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </section>
+  )
+}
