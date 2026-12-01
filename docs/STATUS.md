@@ -188,3 +188,11 @@ Phases 1 to 8 are built, including the hands-on walk-through in Chrome, and ever
   `AGENTS.md` says to read `docs/spec.md` first and only the current branch's change folder, and to update the spec when a change is done.
   `docs/REVIEW.md` has a new pass that flags code `docs/spec.md` doesn't describe, and points the plan check at the change's folder.
 - 2026-12-01: `AGENTS.md` now points to `docs/STANDARDS.md` for the coding standards, and `docs/REVIEW.md` has a pass that checks each change against them.
+- 2026-12-01: Added `npm run check`, `npm run check:quick` and `npm run format` (branch `harness`).
+  `npm run check` runs Prettier, ESLint (typescript-eslint recommended type-checked, React Hooks and jsx-a11y recommended, complexity at most 15), tsc, ruff format, ruff check (C901 at most 15), ty, gitleaks over the files and the git history (the git-ignored `.env` is allowed), and `npm test`.
+  `check:quick` skips the end-to-end tests, and `scripts/check.mjs` runs every check even after one fails, then prints a summary.
+  The unit suites now fail below 80% coverage; frontend coverage went from 20% to 98% with new behaviour tests built on `frontend/src/test-utils.tsx`, and backend coverage is 98%.
+  TypeScript is pinned to 6.0, because typescript-eslint does not support 7 yet.
+  Everything the checks found was fixed with no rule turned off and no disable comments: FastAPI dependencies moved to `Annotated`, creates use `RETURNING`, `seed()` was split into small functions (its output is unchanged), three dialogs and the picker were split under the complexity limit, refs are no longer written during render, and the e2e helpers are typed with the frontend's API types.
+  The picker now selects an option on mouse down instead of click, so its options have no click handler without a keyboard one; the keyboard still works through the search box.
+  `npm run check` passed (Vitest 233, pytest 281, Playwright 88).

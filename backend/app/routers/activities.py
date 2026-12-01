@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from sqlalchemy import ColumnElement, Connection, delete, func, insert, select, update
 
 from app import rules
-from app.deps import get_conn, require
-from app.schemas import ActivityIn, ActivityOut, ActivityPatch, Timeline
+from app.deps import Conn, require
+from app.schemas import ActivityIn, ActivityOut, ActivityPatch
 from app.tables import activities, contacts, deals
 
 router = APIRouter(tags=["activities"])
@@ -23,7 +23,9 @@ def activity_select():
 
 def activity_item(row) -> dict:
     m = dict(row)
-    m["is_overdue"] = bool(m["follow_up_date"] and not m["done"] and m["follow_up_date"] < rules.today())
+    m["is_overdue"] = bool(
+        m["follow_up_date"] and not m["done"] and m["follow_up_date"] < rules.today()
+    )
     return m
 
 
@@ -52,19 +54,21 @@ def _log(conn: Connection, body: ActivityIn, parent: dict) -> dict:
     values = body.model_dump()
     values["occurred_at"] = values["occurred_at"] or now
     id_ = conn.execute(
-        insert(activities).values(**values, **parent, created_at=now, updated_at=now)
-    ).inserted_primary_key[0]
+        insert(activities)
+        .values(**values, **parent, created_at=now, updated_at=now)
+        .returning(activities.c.id)
+    ).scalar_one()
     return get_activity(conn, id_)
 
 
 @router.post("/contacts/{id}/activities", response_model=ActivityOut, status_code=201)
-def log_contact_activity(id: int, body: ActivityIn, conn: Connection = Depends(get_conn, scope="function")):
+def log_contact_activity(id: int, body: ActivityIn, conn: Conn):
     require(conn, contacts, id, "Contact")
     return _log(conn, body, {"contact_id": id})
 
 
 @router.post("/deals/{id}/activities", response_model=ActivityOut, status_code=201)
-def log_deal_activity(id: int, body: ActivityIn, conn: Connection = Depends(get_conn, scope="function")):
+def log_deal_activity(id: int, body: ActivityIn, conn: Conn):
     require(conn, deals, id, "Deal")
     return _log(conn, body, {"deal_id": id})
 
@@ -76,14 +80,16 @@ def _editable(conn: Connection, id: int) -> None:
 
 
 @router.patch("/activities/{id}", response_model=ActivityOut)
-def edit_activity(id: int, body: ActivityPatch, conn: Connection = Depends(get_conn, scope="function")):
+def edit_activity(id: int, body: ActivityPatch, conn: Conn):
     _editable(conn, id)
     values = body.model_dump(exclude_unset=True)
-    conn.execute(update(activities).where(activities.c.id == id).values(**values, updated_at=rules.now()))
+    conn.execute(
+        update(activities).where(activities.c.id == id).values(**values, updated_at=rules.now())
+    )
     return get_activity(conn, id)
 
 
 @router.delete("/activities/{id}", status_code=204)
-def delete_activity(id: int, conn: Connection = Depends(get_conn, scope="function")):
+def delete_activity(id: int, conn: Conn):
     _editable(conn, id)
     conn.execute(delete(activities).where(activities.c.id == id))

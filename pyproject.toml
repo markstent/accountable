@@ -14,6 +14,9 @@ dependencies = [
 dev = [
     "httpx2>=2.16.2",
     "pytest",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+    "ty>=0.0.115",
 ]
 
 [build-system]
@@ -25,3 +28,25 @@ packages = ["backend/app"]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
+addopts = "--cov --cov-report=term"
+
+[tool.ruff]
+line-length = 100
+src = ["backend"]
+
+[tool.ruff.lint]
+extend-select = ["C90"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.ty.environment]
+root = ["backend"]
+
+[tool.coverage.run]
+source = ["backend/app"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true

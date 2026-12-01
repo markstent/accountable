@@ -1,6 +1,10 @@
 import type { Status } from '../lib/api'
 
-export const STATUS_LABELS: Record<Status, string> = { lead: 'Lead', qualified: 'Qualified', customer: 'Customer' }
+export const STATUS_LABELS: Record<Status, string> = {
+  lead: 'Lead',
+  qualified: 'Qualified',
+  customer: 'Customer',
+}
 
 const COLORS: Record<Status, { bg: string; ink: string }> = {
   lead: { bg: 'rgba(255,193,69,.22)', ink: 'var(--marigold-ink)' },

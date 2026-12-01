@@ -15,6 +15,35 @@ function useDebounced<T>(value: T, ms: number) {
   return v
 }
 
+type Option = { id: number | null; name: string; sub: string | null }
+
+function useOptions(
+  kind: 'organizations' | 'contacts',
+  q: string,
+  open: boolean,
+  organizationId?: number,
+) {
+  const lookup = useLookup(
+    kind,
+    { q, ...(kind === 'contacts' && organizationId ? { organization_id: organizationId } : {}) },
+    open,
+  )
+  const options: Option[] = [
+    { id: null, name: 'None', sub: null },
+    ...(lookup.data ?? []).map((o) => ({
+      id: o.id,
+      name: o.name,
+      sub: (o as Partial<ContactLookup>).organization_name ?? null,
+    })),
+  ]
+  return { options, isLoading: lookup.isLoading, noMatches: lookup.data?.length === 0 }
+}
+
+/** The cursor the arrow keys move to, kept inside the list. */
+function steppedCursor(key: string, active: number, count: number) {
+  return Math.min(count - 1, Math.max(0, active + (key === 'ArrowDown' ? 1 : -1)))
+}
+
 /** Searchable single select for organizations and contacts. "None" clears it. */
 export function Picker({
   kind,
@@ -39,25 +68,13 @@ export function Picker({
   const [text, setText] = useState('')
   const [cursor, setCursor] = useState<number | null>(null)
   const q = useDebounced(text, 200)
-  const lookup = useLookup(
-    kind,
-    { q, ...(kind === 'contacts' && organizationId ? { organization_id: organizationId } : {}) },
-    open,
-  )
-
-  const options: { id: number | null; name: string; sub: string | null }[] = [
-    { id: null, name: 'None', sub: null },
-    ...(lookup.data ?? []).map((o) => ({
-      id: o.id,
-      name: o.name,
-      sub: (o as Partial<ContactLookup>).organization_name ?? null,
-    })),
-  ]
+  const { options, isLoading, noMatches } = useOptions(kind, q, open, organizationId)
   const active = cursor ?? (text && options.length > 1 ? 1 : -1)
   const optionId = (i: number) => `${listId}-${i}`
 
   useEffect(() => {
-    if (open && active >= 0) document.getElementById(optionId(active))?.scrollIntoView({ block: 'nearest' })
+    if (open && active >= 0)
+      document.getElementById(optionId(active))?.scrollIntoView({ block: 'nearest' })
   })
 
   const close = () => {
@@ -75,8 +92,7 @@ export function Picker({
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
       if (!open) return setOpen(true)
-      const step = e.key === 'ArrowDown' ? 1 : -1
-      setCursor(Math.min(options.length - 1, Math.max(0, active + step)))
+      setCursor(steppedCursor(e.key, active, options.length))
     } else if (e.key === 'Enter' && open) {
       e.preventDefault()
       if (active >= 0) choose(active)
@@ -131,7 +147,12 @@ export function Picker({
             close()
           }}
         >
-          <ul id={listId} role="listbox" aria-label={kind === 'contacts' ? 'Contacts' : 'Organizations'} className="pk-list">
+          <ul
+            id={listId}
+            role="listbox"
+            aria-label={kind === 'contacts' ? 'Contacts' : 'Organizations'}
+            className="pk-list"
+          >
             {options.map((o, i) => (
               <li
                 key={o.id ?? 'none'}
@@ -140,20 +161,22 @@ export function Picker({
                 aria-selected={(o.id ?? null) === (value?.id ?? null)}
                 data-active={i === active}
                 className="pk-opt"
-                onMouseDown={(e) => e.preventDefault()}
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  choose(i)
+                }}
                 onMouseMove={() => setCursor(i)}
-                onClick={() => choose(i)}
               >
                 <span className={o.id === null ? 'muted' : undefined}>{o.name}</span>
                 {o.sub && <small>{o.sub}</small>}
               </li>
             ))}
-            {lookup.isLoading && (
+            {isLoading && (
               <li role="presentation" className="pk-msg">
                 Loading...
               </li>
             )}
-            {lookup.data?.length === 0 && (
+            {noMatches && (
               <li role="presentation" className="pk-msg">
                 No matches
               </li>

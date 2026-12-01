@@ -16,7 +16,10 @@ export function FollowUps({ overdue, upcoming }: { overdue: Activity[]; upcoming
 
   const undo = (a: Activity) => {
     stopFading(a.id)
-    update.mutate({ id: a.id, body: { done: false } }, { onError: (err) => toast.error(err.message) })
+    update.mutate(
+      { id: a.id, body: { done: false } },
+      { onError: (err) => toast.error(err.message) },
+    )
   }
   const markDone = (a: Activity) => {
     setFading((f) => [...f, a.id])
@@ -24,7 +27,10 @@ export function FollowUps({ overdue, upcoming }: { overdue: Activity[]; upcoming
       { id: a.id, body: { done: true } },
       {
         onSuccess: () =>
-          toast('Follow-up marked done', { action: { label: 'Undo', onClick: () => undo(a) }, duration: 5000 }),
+          toast('Follow-up marked done', {
+            action: { label: 'Undo', onClick: () => undo(a) },
+            duration: 5000,
+          }),
         onError: (err) => {
           stopFading(a.id)
           toast.error(err.message)
@@ -39,7 +45,8 @@ export function FollowUps({ overdue, upcoming }: { overdue: Activity[]; upcoming
       <div className="ph">
         <h2 id="followups-title">Follow-ups</h2>
         <span className="sub">
-          <b className="num down">{overdue.length}</b> overdue &middot; <span className="num">{upcoming.length}</span> upcoming
+          <b className="num down">{overdue.length}</b> overdue &middot;{' '}
+          <span className="num">{upcoming.length}</span> upcoming
         </span>
       </div>
       {rows.length === 0 ? (
@@ -50,7 +57,10 @@ export function FollowUps({ overdue, upcoming }: { overdue: Activity[]; upcoming
             const { icon: Icon } = ICONS[a.type]
             const late = a.is_overdue
             return (
-              <li key={a.id} className={fading.includes(a.id) ? 'dl-row dl-fu dl-fade' : 'dl-row dl-fu'}>
+              <li
+                key={a.id}
+                className={fading.includes(a.id) ? 'dl-row dl-fu dl-fade' : 'dl-row dl-fu'}
+              >
                 <input
                   type="checkbox"
                   className="cb"
@@ -73,7 +83,9 @@ export function FollowUps({ overdue, upcoming }: { overdue: Activity[]; upcoming
                     )}
                   </div>
                 </div>
-                <div className={late ? 'dl-date num down' : 'dl-date num'}>{followUpDate(a.follow_up_date!)}</div>
+                <div className={late ? 'dl-date num down' : 'dl-date num'}>
+                  {followUpDate(a.follow_up_date!)}
+                </div>
               </li>
             )
           })}

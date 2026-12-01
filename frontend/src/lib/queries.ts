@@ -111,7 +111,8 @@ export function useTimeline(kind: Kind, id: number | undefined) {
     queryFn: ({ pageParam }) =>
       api<Timeline>(`/${kind}/${id}/timeline${query({ offset: pageParam, limit: TIMELINE_PAGE })}`),
     initialPageParam: 0,
-    getNextPageParam: (last, _all, lastParam) => (last.has_more ? lastParam + TIMELINE_PAGE : undefined),
+    getNextPageParam: (last, _all, lastParam) =>
+      last.has_more ? lastParam + TIMELINE_PAGE : undefined,
     enabled: id !== undefined,
   })
 }
@@ -149,8 +150,15 @@ export const usePipeline = () =>
 export function useMoveDeal() {
   const refresh = useRefreshAll()
   return useMutation({
-    mutationFn: ({ id, ...body }: { id: number; stage: string; above_id?: number | null; below_id?: number | null }) =>
-      api<Deal>(`/deals/${id}/move`, { method: 'POST', body }),
+    mutationFn: ({
+      id,
+      ...body
+    }: {
+      id: number
+      stage: string
+      above_id?: number | null
+      below_id?: number | null
+    }) => api<Deal>(`/deals/${id}/move`, { method: 'POST', body }),
     onSettled: refresh,
   })
 }

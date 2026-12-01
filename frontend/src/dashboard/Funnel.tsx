@@ -7,7 +7,8 @@ import { stage } from '../lib/stages'
 export function Funnel({ steps }: { steps: FunnelStep[] }) {
   const first = steps[0]
   // A bar is its stage's value over the first stage's; if that is all zero, fall back to counts.
-  const share = (s: FunnelStep) => (first.value_cents > 0 ? s.value_cents / first.value_cents : s.count / first.count)
+  const share = (s: FunnelStep) =>
+    first.value_cents > 0 ? s.value_cents / first.value_cents : s.count / first.count
   return (
     <section className="panel" aria-labelledby="funnel-title">
       <div className="ph">
@@ -29,7 +30,11 @@ export function Funnel({ steps }: { steps: FunnelStep[] }) {
                   </div>
                   <div
                     className="fn-bar num"
-                    style={{ width: `${Math.min(share(s), 1) * 100}%`, background: info.color, color: info.ink }}
+                    style={{
+                      width: `${Math.min(share(s), 1) * 100}%`,
+                      background: info.color,
+                      color: info.ink,
+                    }}
                     title={`${info.label}: ${money(s.value_cents)}, ${deals}`}
                   >
                     {moneyShort(s.value_cents)}

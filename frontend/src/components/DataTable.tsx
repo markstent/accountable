@@ -5,7 +5,16 @@ import {
   useTable,
   type SortingState,
 } from '@tanstack/react-table'
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Pencil, Search, Trash2, X } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { range } from '../lib/format'
@@ -82,7 +91,9 @@ export function DataTable<T extends { id: number; name: string }>({
 }) {
   const t = useTableParams(defaultSort)
   const setRef = useRef(t.set)
-  setRef.current = t.set
+  useEffect(() => {
+    setRef.current = t.set
+  })
 
   // The search box keeps its own text and updates the address 250 ms after typing stops.
   const [text, setText] = useState(t.q)
@@ -140,7 +151,11 @@ export function DataTable<T extends { id: number; name: string }>({
 
   const hide = (id: string) => {
     const c = byId.get(id)
-    return [c?.hideBelow && `hide-${c.hideBelow}`, c?.align === 'right' && 'r'].filter(Boolean).join(' ') || undefined
+    return (
+      [c?.hideBelow && `hide-${c.hideBelow}`, c?.align === 'right' && 'r']
+        .filter(Boolean)
+        .join(' ') || undefined
+    )
   }
   const empty = !isLoading && total === 0
   const first = Math.max(1, t.page)
@@ -159,7 +174,12 @@ export function DataTable<T extends { id: number; name: string }>({
             onChange={(e) => setText(e.target.value)}
           />
           {text && (
-            <button type="button" className="icon-btn clear" aria-label="Clear search" onClick={() => setText('')}>
+            <button
+              type="button"
+              className="icon-btn clear"
+              aria-label="Clear search"
+              onClick={() => setText('')}
+            >
               <X size={14} aria-hidden="true" />
             </button>
           )}
@@ -168,7 +188,11 @@ export function DataTable<T extends { id: number; name: string }>({
       </div>
 
       {empty ? (
-        t.q || filtered ? noResults : emptyState
+        t.q || filtered ? (
+          noResults
+        ) : (
+          emptyState
+        )
       ) : (
         <div className="tbl-scroll">
           <table className="tbl">
@@ -184,11 +208,21 @@ export function DataTable<T extends { id: number; name: string }>({
                         className={hide(col.id)}
                         scope="col"
                         aria-sort={
-                          col.getCanSort() ? (sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none') : undefined
+                          col.getCanSort()
+                            ? sorted === 'asc'
+                              ? 'ascending'
+                              : sorted === 'desc'
+                                ? 'descending'
+                                : 'none'
+                            : undefined
                         }
                       >
                         {col.getCanSort() ? (
-                          <button type="button" className="th-btn" onClick={col.getToggleSortingHandler()}>
+                          <button
+                            type="button"
+                            className="th-btn"
+                            onClick={col.getToggleSortingHandler()}
+                          >
                             <table.FlexRender header={header} />
                             {sorted === 'asc' && <ArrowUp size={13} aria-hidden="true" />}
                             {sorted === 'desc' && <ArrowDown size={13} aria-hidden="true" />}

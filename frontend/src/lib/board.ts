@@ -22,7 +22,13 @@ function withTotals(stage: Stage, deals: Deal[]): Column {
  * taken out of its old place). A new board; aboveId and belowId are the cards now next to it,
  * which is what the move request sends.
  */
-export function moveCard(board: Pipeline, dealId: number, toStage: Stage, toIndex: number, today: string) {
+export function moveCard(
+  board: Pipeline,
+  dealId: number,
+  toStage: Stage,
+  toIndex: number,
+  today: string,
+) {
   const from = board.columns.find((c) => c.deals.some((d) => d.id === dealId))!
   const old = from.deals.find((d) => d.id === dealId)!
   let card = old

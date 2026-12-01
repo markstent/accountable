@@ -1,5 +1,13 @@
 import { TrendingUp } from 'lucide-react'
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { EmptyState } from '../components/EmptyState'
 import type { Month } from '../lib/api'
 import { money, moneyShort } from '../lib/format'
@@ -27,7 +35,11 @@ export function RevenueChart({ months }: { months: Month[] }) {
           aria-label={`Revenue won per month, ${monthFull(months[0].month)} to ${monthFull(months[months.length - 1].month)}`}
         >
           <ResponsiveContainer onResize={month.onResize} width="100%" aspect={1.8} maxHeight={270}>
-            <AreaChart accessibilityLayer data={months} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
+            <AreaChart
+              accessibilityLayer
+              data={months}
+              margin={{ top: 10, right: 12, bottom: 0, left: 0 }}
+            >
               <defs>
                 <linearGradient id="rev-fill" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0" stopColor="#06D6A0" stopOpacity={0.32} />
@@ -35,16 +47,34 @@ export function RevenueChart({ months }: { months: Month[] }) {
                 </linearGradient>
               </defs>
               <CartesianGrid vertical={false} stroke={GRID} />
-              <XAxis dataKey="month" tickFormatter={month.tick} tick={{ ...TICK, fontSize: 11 }} tickMargin={8} axisLine={false} tickLine={false} interval={0} />
-              <YAxis ticks={ticks} domain={[0, ticks[ticks.length - 1]]} tickFormatter={moneyShort} tick={{ ...TICK, fontSize: 11 }} axisLine={false} tickLine={false} width={48} />
+              <XAxis
+                dataKey="month"
+                tickFormatter={month.tick}
+                tick={{ ...TICK, fontSize: 11 }}
+                tickMargin={8}
+                axisLine={false}
+                tickLine={false}
+                interval={0}
+              />
+              <YAxis
+                ticks={ticks}
+                domain={[0, ticks[ticks.length - 1]]}
+                tickFormatter={moneyShort}
+                tick={{ ...TICK, fontSize: 11 }}
+                axisLine={false}
+                tickLine={false}
+                width={48}
+              />
               <Tooltip
                 cursor={{ stroke: 'rgba(7,59,76,.25)', strokeDasharray: '3 3' }}
                 isAnimationActive={false}
-                content={({ active, payload }) =>
-                  active && payload?.length ? (
-                    <ChartTip title={monthYear(payload[0].payload.month)}>{money(payload[0].payload.revenue_cents)}</ChartTip>
-                  ) : null
-                }
+                content={({ active, payload }) => {
+                  if (!active || !payload?.length) return null
+                  const row = payload[0].payload as Month
+                  return (
+                    <ChartTip title={monthYear(row.month)}>{money(row.revenue_cents)}</ChartTip>
+                  )
+                }}
               />
               <Area
                 type="monotone"

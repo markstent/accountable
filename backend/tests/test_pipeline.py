@@ -36,11 +36,21 @@ def test_empty_board_has_six_columns_in_order(client):
 def test_open_deals_by_column_ordered_by_position_with_card_shape(client, api):
     org, c = api.org("Acme"), api.contact("Jo")
     api.deal("first", stage="proposal")
-    api.deal("second", stage="proposal", organization_id=org["id"], contact_id=c["id"], close_date="2020-01-01")
+    api.deal(
+        "second",
+        stage="proposal",
+        organization_id=org["id"],
+        contact_id=c["id"],
+        close_date="2020-01-01",
+    )
     api.deal("other", stage="new")
     assert order(client, "proposal") == ["second", "first"]
     card = column(client, "proposal")["deals"][0]
-    assert card["organization_name"] == "Acme" and card["contact_name"] == "Jo" and card["is_late"] is True
+    assert (
+        card["organization_name"] == "Acme"
+        and card["contact_name"] == "Jo"
+        and card["is_late"] is True
+    )
     assert {"value_cents", "expected_cents", "close_date", "position", "probability"} <= card.keys()
 
 
@@ -67,13 +77,19 @@ def test_totals_count_every_deal_in_a_column(client, api):
     api.deal("w", stage="won", value_cents=999999)
     b = board(client)
     proposal = b["columns"][2]
-    assert (proposal["count"], proposal["total_cents"], proposal["expected_cents"]) == (3, 3003, 1502)
+    assert (proposal["count"], proposal["total_cents"], proposal["expected_cents"]) == (
+        3,
+        3003,
+        1502,
+    )
     assert b["columns"][3]["expected_cents"] == 375
     assert b["open_total_cents"] == 3503
     assert b["open_expected_cents"] == (3003 * 50 + 500 * 75 + 50) // 100
 
 
-def test_move_between_columns_writes_stage_change_probability_and_close_date(client, api, fixed_today):
+def test_move_between_columns_writes_stage_change_probability_and_close_date(
+    client, api, fixed_today
+):
     fixed_today(TODAY)
     d = api.deal("d", stage="negotiation")
     r = move(client, d, "won")
@@ -110,7 +126,9 @@ def test_move_within_a_column_keeps_stage_and_writes_no_stage_change(client, api
     c = api.deal("c", stage="qualified")
     assert order(client, "qualified") == ["c", "b", "a"]
     r = move(client, a, "qualified", below=c)
-    assert r.status_code == 200 and r.json()["probability"] == 33 and r.json()["stage"] == "qualified"
+    assert (
+        r.status_code == 200 and r.json()["probability"] == 33 and r.json()["stage"] == "qualified"
+    )
     assert order(client, "qualified") == ["a", "c", "b"]
     move(client, a, "qualified", above=b)
     assert order(client, "qualified") == ["c", "b", "a"]

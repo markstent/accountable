@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-const impact = vi.hoisted(() => ({ value: {} as Record<string, unknown> }))
+const impact = vi.hoisted(() => {
+  const value: Record<string, unknown> = {}
+  return { value }
+})
 vi.mock('../lib/queries', () => ({
   useDeleteImpact: () => impact.value,
   useDelete: () => ({ isPending: false, mutate: () => {} }),
@@ -9,7 +12,8 @@ vi.mock('../lib/queries', () => ({
 
 import { ConfirmDelete } from './ConfirmDelete'
 
-const dialog = () => render(<ConfirmDelete kind="deals" id={1} name="Deal" open onOpenChange={() => {}} />)
+const dialog = () =>
+  render(<ConfirmDelete kind="deals" id={1} name="Deal" open onOpenChange={() => {}} />)
 
 describe('ConfirmDelete', () => {
   it('keeps Delete disabled while the impact loads', () => {

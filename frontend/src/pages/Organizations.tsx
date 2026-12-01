@@ -34,8 +34,20 @@ const columns: Col<Organization>[] = [
         </a>
       ),
   },
-  { id: 'contacts', header: 'Contacts', sortable: true, align: 'right', cell: (o) => <span className="num">{count(o.contact_count)}</span> },
-  { id: 'open_deals', header: 'Open deals', sortable: true, align: 'right', cell: (o) => <span className="num">{count(o.open_deal_count)}</span> },
+  {
+    id: 'contacts',
+    header: 'Contacts',
+    sortable: true,
+    align: 'right',
+    cell: (o) => <span className="num">{count(o.contact_count)}</span>,
+  },
+  {
+    id: 'open_deals',
+    header: 'Open deals',
+    sortable: true,
+    align: 'right',
+    cell: (o) => <span className="num">{count(o.open_deal_count)}</span>,
+  },
 ]
 
 export function Organizations() {
@@ -70,20 +82,38 @@ export function Organizations() {
             icon={Building2}
             title="No organizations yet"
             text="Add the companies you sell to."
-            action={<button type="button" className="btn" onClick={add}>Add organization</button>}
+            action={
+              <button type="button" className="btn" onClick={add}>
+                Add organization
+              </button>
+            }
           />
         }
         noResults={
           <EmptyState
             icon={Building2}
             title={`No organizations match "${t.q}"`}
-            action={<button type="button" className="btn sec" onClick={() => t.set({ q: '', page: 1 })}>Clear search</button>}
+            action={
+              <button type="button" className="btn sec" onClick={() => t.set({ q: '', page: 1 })}>
+                Clear search
+              </button>
+            }
           />
         }
       />
-      <OrganizationForm open={form !== null} onOpenChange={() => setForm(null)} record={form?.record} />
+      <OrganizationForm
+        open={form !== null}
+        onOpenChange={() => setForm(null)}
+        record={form?.record}
+      />
       {doomed && (
-        <ConfirmDelete kind="organizations" id={doomed.id} name={doomed.name} open onOpenChange={() => setDoomed(null)} />
+        <ConfirmDelete
+          kind="organizations"
+          id={doomed.id}
+          name={doomed.name}
+          open
+          onOpenChange={() => setDoomed(null)}
+        />
       )}
     </>
   )

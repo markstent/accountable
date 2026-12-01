@@ -21,3 +21,14 @@ When a change is done, update `docs/spec.md` so it describes the product with th
 - It runs all three even when one fails, prints a pass or fail summary per suite, and exits non-zero if any test failed.
 - Run `npm test` before calling any piece of work done, and fix every failure until it passes.
 - The suites can also be run one at a time with `npm run test:front`, `npm run test:back` and `npm run test:e2e`.
+- The unit test suites fail if coverage drops below 80%.
+
+## Checks
+
+- `npm run check` runs every quality gate: Prettier, ESLint, tsc, ruff format, ruff check, ty, gitleaks and `npm test`.
+- It runs them all even when one fails, prints a pass or fail summary per check, and exits non-zero if any failed.
+- Run `npm run check` before calling any piece of work done, and fix every failure until it passes.
+- Fix what a check finds instead of silencing it: no disable comments and no weakened rules without asking first.
+- `npm run check:quick` runs the same checks without the end-to-end tests, for fast feedback while working.
+- `npm run format` fixes the formatting with Prettier and ruff format.
+- gitleaks is not an npm package; install it with `brew install gitleaks` or from its GitHub releases.

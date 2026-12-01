@@ -1,33 +1,34 @@
 import { expect, type APIRequestContext } from '@playwright/test'
+import type { Contact, Deal, Organization, Activity } from '../../frontend/src/lib/api'
 
 /** A name no other test uses, so tests can share one database. */
 export const uniq = (prefix: string) => `${prefix} ${Date.now()}${Math.floor(Math.random() * 1000)}`
 
-export async function post<T = any>(request: APIRequestContext, path: string, data: object): Promise<T> {
+export async function post<T>(request: APIRequestContext, path: string, data: object): Promise<T> {
   const r = await request.post(`/api${path}`, { data })
   expect(r.status(), await r.text()).toBe(201)
-  return r.json()
+  return (await r.json()) as T
 }
 
-export async function get<T = any>(request: APIRequestContext, path: string): Promise<T> {
+export async function get<T>(request: APIRequestContext, path: string): Promise<T> {
   const r = await request.get(`/api${path}`)
   expect(r.ok(), await r.text()).toBe(true)
-  return r.json()
+  return (await r.json()) as T
 }
 
 export const createOrg = (request: APIRequestContext, name: string, extra: object = {}) =>
-  post(request, '/organizations', { name, ...extra })
+  post<Organization>(request, '/organizations', { name, ...extra })
 export const createContact = (request: APIRequestContext, name: string, extra: object = {}) =>
-  post(request, '/contacts', { name, ...extra })
+  post<Contact>(request, '/contacts', { name, ...extra })
 export const createDeal = (request: APIRequestContext, name: string, extra: object = {}) =>
-  post(request, '/deals', { name, ...extra })
+  post<Deal>(request, '/deals', { name, ...extra })
 export const logActivity = (
   request: APIRequestContext,
   kind: 'contacts' | 'deals',
   id: number,
   description: string,
   extra: object = {},
-) => post(request, `/${kind}/${id}/activities`, { type: 'note', description, ...extra })
+) => post<Activity>(request, `/${kind}/${id}/activities`, { type: 'note', description, ...extra })
 
 /** Local date as YYYY-MM-DD, `days` from today. */
 export function localDate(days = 0): string {

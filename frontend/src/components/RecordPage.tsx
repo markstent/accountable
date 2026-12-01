@@ -7,7 +7,11 @@ import { ConfirmDelete } from './ConfirmDelete'
 import { EmptyState } from './EmptyState'
 import { PageHeader } from './PageHeader'
 
-type FormProps<K extends Kind> = { open: boolean; onOpenChange: (open: boolean) => void; record?: RecordOf[K] }
+type FormProps<K extends Kind> = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  record?: RecordOf[K]
+}
 
 /**
  * What the three record pages share: loading, "not found", the header with Edit and Delete,
@@ -59,8 +63,16 @@ export function RecordPage<K extends Kind>({
         <div className="panel">
           <EmptyState
             icon={icon}
-            title={missing ? `This ${singular.toLowerCase()} doesn't exist or was deleted` : (error?.message ?? 'Something went wrong')}
-            action={<Link to={`/${kind}`} className="btn">Back to {plural}</Link>}
+            title={
+              missing
+                ? `This ${singular.toLowerCase()} doesn't exist or was deleted`
+                : (error?.message ?? 'Something went wrong')
+            }
+            action={
+              <Link to={`/${kind}`} className="btn">
+                Back to {plural}
+              </Link>
+            }
           />
         </div>
       </>
@@ -72,7 +84,11 @@ export function RecordPage<K extends Kind>({
     <>
       <PageHeader
         title={record.name}
-        crumb={<Link to={`/${kind}`} className="crumb">{plural}</Link>}
+        crumb={
+          <Link to={`/${kind}`} className="crumb">
+            {plural}
+          </Link>
+        }
         actions={
           <div className="head-actions">
             <button type="button" className="btn sec" onClick={() => setEditing(true)}>
@@ -103,7 +119,7 @@ export function RecordPage<K extends Kind>({
         onOpenChange={setDeleting}
         onDeleted={() => {
           setGone(true)
-          navigate(`/${kind}`)
+          void navigate(`/${kind}`)
         }}
       />
     </>

@@ -1,0 +1,7 @@
+course/
+community_contributions/
+docs/
+backend/
+*.md
+package-lock.json
+uv.lock

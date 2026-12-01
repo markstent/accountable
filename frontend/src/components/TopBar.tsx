@@ -16,7 +16,9 @@ export function TopBar() {
   return (
     <header className="top">
       <NavLink className="brand" to="/">
-        <span className="logo" aria-hidden="true">A</span>
+        <span className="logo" aria-hidden="true">
+          A
+        </span>
         Accountable
       </NavLink>
       <nav className="nav" aria-label="Main">

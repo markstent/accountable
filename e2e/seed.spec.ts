@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { Organization, Page as Paged } from '../frontend/src/lib/api'
 import { test, expect } from './support/fixtures'
 import { startApp } from './support/app'
 
@@ -44,9 +45,14 @@ function runSeed(args: string[], stdin?: string): Promise<{ code: number | null;
 }
 
 const orgs = async (request: import('@playwright/test').APIRequestContext, q = '') =>
-  (await (await request.get(`${API}/organizations?q=${encodeURIComponent(q)}`)).json()) as { total: number; items: any[] }
+  (await (
+    await request.get(`${API}/organizations?q=${encodeURIComponent(q)}`)
+  ).json()) as Paged<Organization>
 
-test('the reset asks first, and brings back the sample data with --yes', async ({ page, request }) => {
+test('the reset asks first, and brings back the sample data with --yes', async ({
+  page,
+  request,
+}) => {
   expect((await orgs(request)).total).toBe(25)
   const name = 'Seed Test Org'
   const added = await request.post(`${API}/organizations`, { data: { name } })
@@ -67,7 +73,9 @@ test('the reset asks first, and brings back the sample data with --yes', async (
   expect(reset.code, reset.out).toBe(0)
 
   await page.reload()
-  await expect(page.getByRole('heading', { name: `No organizations match "${name}"` })).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: `No organizations match "${name}"` }),
+  ).toBeVisible()
   expect((await orgs(request, name)).total).toBe(0)
   expect((await orgs(request)).total).toBe(25)
   await page.goto(`${app.url}/organizations`)

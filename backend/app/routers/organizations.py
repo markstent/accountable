@@ -1,8 +1,10 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import Connection, delete, func, insert, select, update
 
 from app import rules
-from app.deps import get_conn, require
+from app.deps import Conn, require
 from app.listing import ListParams, list_page, list_params
 from app.routers.activities import timeline
 from app.schemas import (
@@ -51,55 +53,62 @@ def get_org(conn: Connection, id_: int) -> dict:
 
 
 @router.get("", response_model=Page[OrganizationOut])
-def list_organizations(params: ListParams = Depends(list_params), conn: Connection = Depends(get_conn, scope="function")):
+def list_organizations(
+    params: Annotated[ListParams, Depends(list_params)],
+    conn: Conn,
+):
     search = [organizations.c.name, organizations.c.industry, organizations.c.website]
     rows, total = list_page(conn, org_select(), organizations.c.id, params, search, SORTS, "name")
     return {"items": rows, "total": total, "page": params.page, "page_size": params.page_size}
 
 
 @router.post("", response_model=OrganizationOut, status_code=201)
-def create_organization(body: OrganizationIn, conn: Connection = Depends(get_conn, scope="function")):
+def create_organization(body: OrganizationIn, conn: Conn):
     now = rules.now()
     id_ = conn.execute(
-        insert(organizations).values(**body.model_dump(), created_at=now, updated_at=now)
-    ).inserted_primary_key[0]
+        insert(organizations)
+        .values(**body.model_dump(), created_at=now, updated_at=now)
+        .returning(organizations.c.id)
+    ).scalar_one()
     return get_org(conn, id_)
 
 
 @router.get("/{id}", response_model=OrganizationOut)
-def read_organization(id: int, conn: Connection = Depends(get_conn, scope="function")):
+def read_organization(id: int, conn: Conn):
     return get_org(conn, id)
 
 
 @router.patch("/{id}", response_model=OrganizationOut)
-def update_organization(id: int, body: OrganizationPatch, conn: Connection = Depends(get_conn, scope="function")):
+def update_organization(id: int, body: OrganizationPatch, conn: Conn):
     require(conn, organizations, id, "Organization")
     values = body.model_dump(exclude_unset=True)
-    conn.execute(update(organizations).where(organizations.c.id == id).values(**values, updated_at=rules.now()))
+    conn.execute(
+        update(organizations)
+        .where(organizations.c.id == id)
+        .values(**values, updated_at=rules.now())
+    )
     return get_org(conn, id)
 
 
 @router.delete("/{id}", status_code=204)
-def delete_organization(id: int, conn: Connection = Depends(get_conn, scope="function")):
+def delete_organization(id: int, conn: Conn):
     require(conn, organizations, id, "Organization")
     conn.execute(delete(organizations).where(organizations.c.id == id))
 
 
 @router.get("/{id}/delete-impact", response_model=OrganizationImpact)
-def organization_impact(id: int, conn: Connection = Depends(get_conn, scope="function")):
+def organization_impact(id: int, conn: Conn):
     org = get_org(conn, id)
-    n_deals = conn.execute(
-        select(func.count()).where(deals.c.organization_id == id)
-    ).scalar_one()
+    n_deals = conn.execute(select(func.count()).where(deals.c.organization_id == id)).scalar_one()
     return {"contacts": org["contact_count"], "deals": n_deals}
 
 
 @router.get("/{id}/timeline", response_model=Timeline)
 def organization_timeline(
     id: int,
-    offset: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=200),
-    conn: Connection = Depends(get_conn, scope="function"),
+    conn: Conn,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ):
     require(conn, organizations, id, "Organization")
     cond = activities.c.contact_id.in_(

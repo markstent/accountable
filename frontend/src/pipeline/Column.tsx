@@ -10,7 +10,14 @@ import { stage as stageInfo } from '../lib/stages'
 import { Card } from './Card'
 
 // Stage name colours dark enough to read on the tinted header (mockup B).
-const HEAD_INK = { new: '#2B7690', qualified: '#236F8C', proposal: '#1A6684', negotiation: '#0F5C78', won: '#04785A', lost: '#4F6B75' }
+const HEAD_INK = {
+  new: '#2B7690',
+  qualified: '#236F8C',
+  proposal: '#1A6684',
+  negotiation: '#0F5C78',
+  won: '#04785A',
+  lost: '#4F6B75',
+}
 
 // Board.tsx draws a long column 200 cards at a time; past 100 drawn cards, content-visibility also skips painting off-screen ones.
 // ponytail: windowing plus content-visibility, not a virtual list; switch to a virtualiser if a column of thousands drags slowly.
@@ -36,9 +43,11 @@ export function Column({
   const sentinel = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement | null>(null)
   const near = useRef(onNearEnd)
-  near.current = onNearEnd
   const far = useRef(onFarBelow)
-  far.current = onFarBelow
+  useEffect(() => {
+    near.current = onNearEnd
+    far.current = onFarBelow
+  })
   const drawn = column.deals.length
   // Scrolling back up lets go of cards again, so a later drag doesn't pay for every card ever drawn.
   // It waits until a whole window is 3000px below the screen, twice the distance that draws more, so the two never fight.
@@ -76,7 +85,10 @@ export function Column({
   useEffect(() => {
     const el = sentinel.current
     if (!more || !el) return
-    const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && near.current?.(), { rootMargin: '0px 0px 1500px 0px' })
+    const io = new IntersectionObserver(
+      (e) => e.some((x) => x.isIntersecting) && near.current?.(),
+      { rootMargin: '0px 0px 1500px 0px' },
+    )
     io.observe(el)
     return () => io.disconnect()
   }, [more, drawn])
@@ -99,10 +111,22 @@ export function Column({
           <span className="sw" style={{ background: s.color }} />
           <span className="cn" style={{ color: HEAD_INK[column.stage] }}>
             {s.label}
-            {!s.open && <> <span className="sub">90 days</span></>}
+            {!s.open && (
+              <>
+                {' '}
+                <span className="sub">90 days</span>
+              </>
+            )}
           </span>
-          <span className="cc num" aria-label={`${column.count} deals`}>{count(column.count)}</span>
-          <button type="button" className="cp" aria-label={`Add deal to ${s.label}`} onClick={() => setAdding(true)}>
+          <span className="cc num" aria-label={`${column.count} deals`}>
+            {count(column.count)}
+          </span>
+          <button
+            type="button"
+            className="cp"
+            aria-label={`Add deal to ${s.label}`}
+            onClick={() => setAdding(true)}
+          >
             <Plus size={14} aria-hidden="true" />
           </button>
         </div>

@@ -1,10 +1,24 @@
 import type { Page } from '@playwright/test'
+import type { Timeline } from '../frontend/src/lib/api'
 import { test, expect } from './support/fixtures'
-import { createContact, createDeal, createOrg, get, localDate, logActivity, uniq } from './support/api'
+import {
+  createContact,
+  createDeal,
+  createOrg,
+  get,
+  localDate,
+  logActivity,
+  uniq,
+} from './support/api'
 
 const entry = (page: Page, text: string) => page.locator('.tl-item').filter({ hasText: text })
 
-async function log(page: Page, type: 'Note' | 'Call' | 'Email', description: string, followUp?: string) {
+async function log(
+  page: Page,
+  type: 'Note' | 'Call' | 'Email',
+  description: string,
+  followUp?: string,
+) {
   const form = page.getByRole('form', { name: 'Log activity' })
   await form.getByRole('button', { name: type, exact: true }).click()
   await form.getByLabel('Description').fill(description)
@@ -15,13 +29,22 @@ async function log(page: Page, type: 'Note' | 'Call' | 'Email', description: str
 }
 
 for (const kind of ['contacts', 'deals'] as const) {
-  test(`log a note, a call and an email with follow-ups on a ${kind.slice(0, -1)}`, async ({ page, request }) => {
-    const record = kind === 'contacts' ? await createContact(request, uniq('Log Contact')) : await createDeal(request, uniq('Log Deal'))
+  test(`log a note, a call and an email with follow-ups on a ${kind.slice(0, -1)}`, async ({
+    page,
+    request,
+  }) => {
+    const record =
+      kind === 'contacts'
+        ? await createContact(request, uniq('Log Contact'))
+        : await createDeal(request, uniq('Log Deal'))
     await page.goto(`/${kind}/${record.id}`)
     await expect(page.getByText('Nothing logged yet')).toBeVisible()
 
     const form = page.getByRole('form', { name: 'Log activity' })
-    await expect(form.getByRole('button', { name: 'Note', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(form.getByRole('button', { name: 'Note', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
     await expect(form.getByLabel('When')).toHaveValue(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/)
 
     // An empty description is refused under the field.
@@ -41,10 +64,13 @@ for (const kind of ['contacts', 'deals'] as const) {
     await expect(entry(page, 'First note')).toContainText('Follow up Tomorrow')
     await expect(entry(page, 'Second call')).toContainText('Follow up Today')
     await expect(entry(page, 'Third email')).toContainText('Overdue')
-    await expect(entry(page, 'Third email').locator('.tl-fu')).toHaveCSS('color', 'rgb(200, 36, 77)')
+    await expect(entry(page, 'Third email').locator('.tl-fu')).toHaveCSS(
+      'color',
+      'rgb(200, 36, 77)',
+    )
 
-    const saved = await get(request, `/${kind}/${record.id}/timeline`)
-    expect(saved.items.map((a: any) => [a.type, a.description])).toEqual([
+    const saved = await get<Timeline>(request, `/${kind}/${record.id}/timeline`)
+    expect(saved.items.map((a) => [a.type, a.description])).toEqual([
       ['email', 'Third email'],
       ['call', 'Second call'],
       ['note', 'First note'],
@@ -53,10 +79,16 @@ for (const kind of ['contacts', 'deals'] as const) {
   })
 }
 
-test("a deal's activity shows on its contact's and organization's timelines", async ({ page, request }) => {
+test("a deal's activity shows on its contact's and organization's timelines", async ({
+  page,
+  request,
+}) => {
   const org = await createOrg(request, uniq('Origin Org'))
   const contact = await createContact(request, uniq('Origin Contact'), { organization_id: org.id })
-  const deal = await createDeal(request, uniq('Origin Deal'), { organization_id: org.id, contact_id: contact.id })
+  const deal = await createDeal(request, uniq('Origin Deal'), {
+    organization_id: org.id,
+    contact_id: contact.id,
+  })
   await logActivity(request, 'deals', deal.id, 'Deal note')
   await logActivity(request, 'contacts', contact.id, 'Contact note')
 
@@ -66,13 +98,18 @@ test("a deal's activity shows on its contact's and organization's timelines", as
   await expect(entry(page, 'Contact note')).toHaveCount(0)
 
   await page.goto(`/contacts/${contact.id}`)
-  await expect(entry(page, 'Deal note').getByRole('link', { name: deal.name })).toHaveAttribute('href', `/deals/${deal.id}`)
+  await expect(entry(page, 'Deal note').getByRole('link', { name: deal.name })).toHaveAttribute(
+    'href',
+    `/deals/${deal.id}`,
+  )
   await expect(entry(page, 'Contact note')).toBeVisible()
   await expect(entry(page, 'Contact note').getByRole('link')).toHaveCount(0)
 
   await page.goto(`/organizations/${org.id}`)
   await expect(entry(page, 'Deal note')).toContainText(`on ${deal.name}`)
-  await expect(entry(page, 'Contact note').getByRole('link', { name: contact.name })).toHaveAttribute('href', `/contacts/${contact.id}`)
+  await expect(
+    entry(page, 'Contact note').getByRole('link', { name: contact.name }),
+  ).toHaveAttribute('href', `/contacts/${contact.id}`)
   // An organization has no log form of its own.
   await expect(page.getByRole('form', { name: 'Log activity' })).toHaveCount(0)
 })
@@ -106,12 +143,19 @@ test('edit an activity', async ({ page, request }) => {
   await expect(entry(page, 'Changed text')).toBeVisible()
   await expect(entry(page, 'Changed text')).toContainText('Follow up')
   await expect(page.getByText('Original text')).toHaveCount(0)
-  const saved = await get(request, `/contacts/${contact.id}/timeline`)
-  expect(saved.items[0]).toMatchObject({ type: 'call', description: 'Changed text', follow_up_date: localDate(3) })
+  const saved = await get<Timeline>(request, `/contacts/${contact.id}/timeline`)
+  expect(saved.items[0]).toMatchObject({
+    type: 'call',
+    description: 'Changed text',
+    follow_up_date: localDate(3),
+  })
 
   // Cancel leaves it alone.
   await entry(page, 'Changed text').getByRole('button', { name: 'Edit call' }).click()
-  await page.getByRole('form', { name: 'Edit activity' }).getByLabel('Description').fill('Not saved')
+  await page
+    .getByRole('form', { name: 'Edit activity' })
+    .getByLabel('Description')
+    .fill('Not saved')
   await page.getByRole('button', { name: 'Cancel' }).click()
   await expect(entry(page, 'Changed text')).toBeVisible()
 })
@@ -129,12 +173,14 @@ test('delete an activity', async ({ page, request }) => {
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByText('Activity deleted')).toBeVisible()
   await expect(page.getByText('Nothing logged yet')).toBeVisible()
-  expect((await get(request, `/deals/${deal.id}/timeline`)).total).toBe(0)
+  expect((await get<Timeline>(request, `/deals/${deal.id}/timeline`)).total).toBe(0)
 })
 
 test('mark a follow-up done and not done', async ({ page, request }) => {
   const contact = await createContact(request, uniq('Done Contact'))
-  const activity = await logActivity(request, 'contacts', contact.id, 'Chase them', { follow_up_date: localDate(-1) })
+  const activity = await logActivity(request, 'contacts', contact.id, 'Chase them', {
+    follow_up_date: localDate(-1),
+  })
   await page.goto(`/contacts/${contact.id}`)
   const item = entry(page, 'Chase them')
   const done = item.getByRole('checkbox', { name: 'Done' })
@@ -143,12 +189,20 @@ test('mark a follow-up done and not done', async ({ page, request }) => {
   await done.click()
   await expect(done).toBeChecked()
   await expect(item).not.toContainText('Overdue')
-  await expect.poll(async () => (await get(request, `/contacts/${contact.id}/timeline`)).items[0].done).toBe(true)
+  await expect
+    .poll(
+      async () => (await get<Timeline>(request, `/contacts/${contact.id}/timeline`)).items[0].done,
+    )
+    .toBe(true)
   await page.reload()
   await expect(entry(page, 'Chase them').getByRole('checkbox', { name: 'Done' })).toBeChecked()
   await entry(page, 'Chase them').getByRole('checkbox', { name: 'Done' }).click()
   await expect(entry(page, 'Chase them')).toContainText('Overdue')
-  await expect.poll(async () => (await get(request, `/contacts/${contact.id}/timeline`)).items[0].done).toBe(false)
+  await expect
+    .poll(
+      async () => (await get<Timeline>(request, `/contacts/${contact.id}/timeline`)).items[0].done,
+    )
+    .toBe(false)
   expect(activity.done).toBe(false)
 })
 

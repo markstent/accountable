@@ -12,11 +12,16 @@ describe('names', () => {
 })
 
 describe('website', () => {
-  it.each(['example.com', 'www.example.com', 'https://example.com/path', ''])('accepts %j', (website) => {
-    expect(validateOrganization({ name: 'A', website })).toEqual({})
-  })
+  it.each(['example.com', 'www.example.com', 'https://example.com/path', ''])(
+    'accepts %j',
+    (website) => {
+      expect(validateOrganization({ name: 'A', website })).toEqual({})
+    },
+  )
   it.each(['not a site', 'http://', 'example'])('rejects %j', (website) => {
-    expect(validateOrganization({ name: 'A', website }).website).toBe('Enter a web address like example.com')
+    expect(validateOrganization({ name: 'A', website }).website).toBe(
+      'Enter a web address like example.com',
+    )
   })
 })
 
@@ -42,9 +47,12 @@ describe('deal', () => {
     expect(validateDeal({ ...ok, value_cents: 150 }).value_cents).toBe(msg)
   })
   it('keeps probability between 0 and 100', () => {
-    for (const p of ['0', '100', '37', 75]) expect(validateDeal({ name: 'A', probability: p })).toEqual({})
+    for (const p of ['0', '100', '37', 75])
+      expect(validateDeal({ name: 'A', probability: p })).toEqual({})
     for (const p of ['-1', '101', '12.5', 'abc', '', null]) {
-      expect(validateDeal({ name: 'A', probability: p }).probability).toBe('Enter a number from 0 to 100')
+      expect(validateDeal({ name: 'A', probability: p }).probability).toBe(
+        'Enter a number from 0 to 100',
+      )
     }
   })
 })

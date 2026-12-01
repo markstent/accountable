@@ -3,7 +3,9 @@ import { deleteMessage } from './ConfirmDelete'
 
 describe('deleteMessage', () => {
   it('words an organization', () => {
-    expect(deleteMessage('organizations', 'Northwind Logistics', { contacts: 4, deals: 3 })).toEqual({
+    expect(
+      deleteMessage('organizations', 'Northwind Logistics', { contacts: 4, deals: 3 }),
+    ).toEqual({
       title: 'Delete Northwind Logistics?',
       text: 'Its 4 contacts and 3 deals will stay, with no organization.',
     })
@@ -16,7 +18,9 @@ describe('deleteMessage', () => {
     expect(deleteMessage('organizations', 'A', { contacts: 0, deals: 1 }).text).toBe(
       'Its 1 deal will stay, with no organization.',
     )
-    expect(deleteMessage('organizations', 'A', { contacts: 0, deals: 0 }).text).toBe('It has no contacts or deals.')
+    expect(deleteMessage('organizations', 'A', { contacts: 0, deals: 0 }).text).toBe(
+      'It has no contacts or deals.',
+    )
   })
 
   it('words a contact', () => {

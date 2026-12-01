@@ -11,11 +11,24 @@
     "test:front": "npm -w frontend run test",
     "test:back": "uv run pytest",
     "test:e2e": "playwright test",
-    "seed": "uv run python -m app.seed"
+    "seed": "uv run python -m app.seed",
+    "check": "node scripts/check.mjs",
+    "check:quick": "node scripts/check.mjs --quick",
+    "format": "prettier --write . && uv run ruff format",
+    "lint": "eslint --max-warnings 0 .",
+    "typecheck": "npm -w frontend run typecheck && tsc -p tsconfig.json"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
-    "typescript": "^7.0.2"
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
   }
 }

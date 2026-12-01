@@ -1,0 +1,14 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "The git-ignored local .env and generated or installed files"
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)node_modules/''',
+  '''(^|/)\.venv/''',
+  '''^frontend/dist/''',
+  '''^backend/data/''',
+  '''^test-results/''',
+  '''^playwright-report/''',
+]

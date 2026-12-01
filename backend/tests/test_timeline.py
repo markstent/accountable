@@ -36,7 +36,11 @@ def test_contact_timeline_has_own_and_its_deals(client, api):
     client.patch(f"/api/deals/{d['id']}", json={"stage": "proposal"})
     got = client.get(f"/api/contacts/{c['id']}/timeline").json()
     assert got["total"] == 3 and not got["has_more"]
-    assert sorted(i["description"] or "stage" for i in got["items"]) == ["deal note", "mine", "stage"]
+    assert sorted(i["description"] or "stage" for i in got["items"]) == [
+        "deal note",
+        "mine",
+        "stage",
+    ]
     assert descs(client, f"/api/contacts/{other['id']}") == ["other", "elsewhere"]
 
 
@@ -89,7 +93,9 @@ def test_paging_with_has_more(client, api, kind):
     assert [i["description"] for i in first["items"]] == ["n7", "n6", "n5"]
     assert first["total"] == 7 and first["has_more"] is True
     mid = client.get(f"{path}?offset=3&limit=3").json()
-    assert [i["description"] for i in mid["items"]] == ["n4", "n3", "n2"] and mid["has_more"] is True
+    assert [i["description"] for i in mid["items"]] == ["n4", "n3", "n2"] and mid[
+        "has_more"
+    ] is True
     end = client.get(f"{path}?offset=6&limit=3").json()
     assert [i["description"] for i in end["items"]] == ["n1"] and end["has_more"] is False
     assert client.get(f"{path}?offset=7").json() == {"items": [], "total": 7, "has_more": False}

@@ -140,13 +140,15 @@ export class ApiError extends Error {
   }
 }
 
+type ValidationDetail = { loc?: unknown; msg?: string } | null
+
 function fromDetail(status: number, detail: unknown): ApiError {
   if (typeof detail === 'string') return new ApiError(status, detail)
   if (Array.isArray(detail)) {
     const fieldErrors: Record<string, string> = {}
-    for (const d of detail) {
+    for (const d of detail as ValidationDetail[]) {
       const field = Array.isArray(d?.loc) ? String(d.loc[d.loc.length - 1]) : ''
-      if (field && !(field in fieldErrors)) fieldErrors[field] = String(d.msg ?? 'Invalid value')
+      if (field && !(field in fieldErrors)) fieldErrors[field] = d?.msg ?? 'Invalid value'
     }
     return new ApiError(status, 'Please check the highlighted fields', fieldErrors)
   }
@@ -168,7 +170,7 @@ export async function api<T>(
     throw new ApiError(0, "Can't reach Accountable. Is it still running?")
   }
   if (res.status === 204) return undefined as T
-  const data = await res.json().catch(() => null)
+  const data = (await res.json().catch(() => null)) as { detail?: unknown } | null
   if (!res.ok) throw fromDetail(res.status, data?.detail)
   return data as T
 }

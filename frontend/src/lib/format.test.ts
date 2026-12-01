@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { count, date, dateTime, dayHeading, followUpDate, money, moneyShort, percent, range, recentWhen, websiteHref, websiteLabel } from './format'
+import {
+  count,
+  date,
+  dateTime,
+  dayHeading,
+  followUpDate,
+  money,
+  moneyShort,
+  percent,
+  range,
+  recentWhen,
+  websiteHref,
+  websiteLabel,
+} from './format'
 
 describe('money', () => {
   it('shows whole dollars with grouping', () => {

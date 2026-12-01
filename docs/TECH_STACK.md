@@ -14,6 +14,11 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm run dev` starts the backend and the frontend together
 - `npm test` runs all the tests and fails if any test fails
 - `npm run seed` resets the database to the sample data
+- `npm run check` runs every quality gate (formatting, linting, type checks, secret scan and the tests with coverage), and `npm run check:quick` skips the end-to-end tests
+- `npm run format` fixes the formatting
+
+TypeScript is pinned to 6.0 because typescript-eslint does not support TypeScript 7 yet.
+Move to 7 once it does.
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 

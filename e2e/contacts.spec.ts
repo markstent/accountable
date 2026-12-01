@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test'
+import type { ContactPage, Deal } from '../frontend/src/lib/api'
 import { test, expect } from './support/fixtures'
 import { createContact, createDeal, createOrg, get, rangeText, uniq } from './support/api'
 
@@ -35,7 +36,7 @@ test('search, sort and paging live in the address', async ({ page, request }) =>
   await page.getByRole('button', { name: 'Clear search' }).click()
   await expect(page).not.toHaveURL(/q=/)
 
-  const { total } = await get(request, '/contacts')
+  const { total } = await get<ContactPage>(request, '/contacts')
   expect(total).toBeGreaterThan(50)
   const foot = page.locator('.tbl-foot .num')
   await expect(foot).toHaveText(rangeText(1, total))
@@ -54,7 +55,7 @@ test('search, sort and paging live in the address', async ({ page, request }) =>
 test('the status filter shows counts and filters rows', async ({ page, request }) => {
   await createContact(request, uniq('Filter Lead'), { status: 'lead' })
   await createContact(request, uniq('Filter Customer'), { status: 'customer' })
-  const { status_counts: counts } = await get(request, '/contacts')
+  const { status_counts: counts } = await get<ContactPage>(request, '/contacts')
   await page.goto('/contacts')
   const group = filter(page)
   await expect(group.getByRole('button')).toHaveText([
@@ -67,14 +68,22 @@ test('the status filter shows counts and filters rows', async ({ page, request }
 
   await group.getByRole('button', { name: /^Customer/ }).click()
   await expect(page).toHaveURL(/status=customer/)
-  await expect(group.getByRole('button', { name: /^Customer/ })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.tbl-foot .num')).toHaveText(new RegExp(` of ${counts.customer}$|^${counts.customer} of`))
+  await expect(group.getByRole('button', { name: /^Customer/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.locator('.tbl-foot .num')).toHaveText(
+    new RegExp(` of ${counts.customer}$|^${counts.customer} of`),
+  )
   const rows = page.locator('.tbl tbody tr')
   await expect(rows.first()).toContainText('Customer')
   await expect(rows.filter({ hasNotText: 'Customer' })).toHaveCount(0)
 
   await page.reload()
-  await expect(group.getByRole('button', { name: /^Customer/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(group.getByRole('button', { name: /^Customer/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await group.getByRole('button', { name: /^All/ }).click()
   await expect(page).not.toHaveURL(/status=/)
 })
@@ -91,7 +100,10 @@ test('edit a contact from its row', async ({ page, request }) => {
   await dialog.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByText('Contact saved')).toBeVisible()
   await expect(row(page, name)).toContainText('Head of Tests')
-  await expect(row(page, name).getByRole('link', { name: 'edit@example.com' })).toHaveAttribute('href', 'mailto:edit@example.com')
+  await expect(row(page, name).getByRole('link', { name: 'edit@example.com' })).toHaveAttribute(
+    'href',
+    'mailto:edit@example.com',
+  )
 })
 
 test('delete a contact names what happens to its deals', async ({ page, request }) => {
@@ -106,7 +118,7 @@ test('delete a contact names what happens to its deals', async ({ page, request 
   await dialog.getByRole('button', { name: 'Delete' }).click()
   await expect(page.getByText(`${name} deleted`)).toBeVisible()
   await expect(row(page, name)).toHaveCount(0)
-  expect((await get(request, `/deals/${deal.id}`)).contact_id).toBeNull()
+  expect((await get<Deal>(request, `/deals/${deal.id}`)).contact_id).toBeNull()
 })
 
 test('the contact page shows its organization and its deals', async ({ page, request }) => {
@@ -117,20 +129,33 @@ test('the contact page shows its organization and its deals', async ({ page, req
     job_title: 'CTO',
     status: 'qualified',
   })
-  const deal = await createDeal(request, uniq('Page Deal'), { contact_id: contact.id, organization_id: org.id })
+  const deal = await createDeal(request, uniq('Page Deal'), {
+    contact_id: contact.id,
+    organization_id: org.id,
+  })
   await page.goto(`/contacts/${contact.id}`)
   await expect(page).toHaveTitle(`${contact.name} - Accountable`)
   await expect(page.getByRole('link', { name: org.name })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'page@example.com' })).toHaveAttribute('href', 'mailto:page@example.com')
-  await expect(page.getByRole('region', { name: 'Deals' }).getByRole('link', { name: deal.name })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'page@example.com' })).toHaveAttribute(
+    'href',
+    'mailto:page@example.com',
+  )
+  await expect(
+    page.getByRole('region', { name: 'Deals' }).getByRole('link', { name: deal.name }),
+  ).toBeVisible()
   await page.getByRole('link', { name: org.name }).click()
   await expect(page).toHaveURL(`/organizations/${org.id}`)
 })
 
-test('a contact without an organization says so on its page and adds a deal', async ({ page, request }) => {
+test('a contact without an organization says so on its page and adds a deal', async ({
+  page,
+  request,
+}) => {
   const contact = await createContact(request, uniq('Lone Contact'))
   await page.goto(`/contacts/${contact.id}`)
-  await expect(page.locator('.fact').filter({ hasText: 'Organization' })).toContainText('No organization')
+  await expect(page.locator('.fact').filter({ hasText: 'Organization' })).toContainText(
+    'No organization',
+  )
   const dealName = uniq('From Contact Deal')
   const deals = page.getByRole('region', { name: 'Deals' })
   await expect(deals).toContainText('No deals yet')

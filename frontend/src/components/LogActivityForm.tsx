@@ -3,7 +3,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { ApiError, type Activity } from '../lib/api'
 import { useLogActivity, useUpdateActivity } from '../lib/queries'
-import { validateActivity, type Errors } from '../lib/validation'
+import { validateActivity, withoutError, type Errors } from '../lib/validation'
 import { Field, fieldProps } from './RecordDialog'
 import { Segmented } from './Segmented'
 
@@ -42,7 +42,7 @@ export function LogActivityForm({ parentKind, parentId, activity, onDone }: Prop
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => {
     setV({ ...v, [k]: e.target.value })
     const key = { when: 'occurred_at', followUp: 'follow_up_date' }[k as string] ?? k
-    setErrors(({ [key]: _, ...rest }) => rest)
+    setErrors((es) => withoutError(es, key))
   }
 
   const submit = (e: FormEvent) => {
@@ -64,24 +64,52 @@ export function LogActivityForm({ parentKind, parentId, activity, onDone }: Prop
         onDone?.()
       },
       (err: Error) => {
-        if (err instanceof ApiError && Object.keys(err.fieldErrors).length) setErrors(err.fieldErrors)
+        if (err instanceof ApiError && Object.keys(err.fieldErrors).length)
+          setErrors(err.fieldErrors)
         else toast.error(err.message)
       },
     )
   }
 
   return (
-    <form className="log-form" aria-label={activity ? 'Edit activity' : 'Log activity'} onSubmit={submit} noValidate>
-      <Segmented label="Type" value={v.type} options={TYPES} onChange={(type) => setV({ ...v, type })} />
+    <form
+      className="log-form"
+      aria-label={activity ? 'Edit activity' : 'Log activity'}
+      onSubmit={submit}
+      noValidate
+    >
+      <Segmented
+        label="Type"
+        value={v.type}
+        options={TYPES}
+        onChange={(type) => setV({ ...v, type })}
+      />
       <Field id={id('description')} label="Description" error={errors.description}>
-        <textarea className="inp" {...fieldProps(id('description'), errors.description)} value={v.description} onChange={set('description')} />
+        <textarea
+          className="inp"
+          {...fieldProps(id('description'), errors.description)}
+          value={v.description}
+          onChange={set('description')}
+        />
       </Field>
       <div className="log-row">
         <Field id={id('when')} label="When" error={errors.occurred_at}>
-          <input className="inp" {...fieldProps(id('when'), errors.occurred_at)} type="datetime-local" value={v.when} onChange={set('when')} />
+          <input
+            className="inp"
+            {...fieldProps(id('when'), errors.occurred_at)}
+            type="datetime-local"
+            value={v.when}
+            onChange={set('when')}
+          />
         </Field>
         <Field id={id('followUp')} label="Follow-up date" error={errors.follow_up_date}>
-          <input className="inp" {...fieldProps(id('followUp'), errors.follow_up_date)} type="date" value={v.followUp} onChange={set('followUp')} />
+          <input
+            className="inp"
+            {...fieldProps(id('followUp'), errors.follow_up_date)}
+            type="date"
+            value={v.followUp}
+            onChange={set('followUp')}
+          />
         </Field>
         <div className="log-actions">
           {activity && (

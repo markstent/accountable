@@ -9,7 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from app.tables import activities, contacts, deals, metadata, organizations
 
 NOW = datetime(2026, 1, 1, 9, 0)
-STAMPS = dict(created_at=NOW, updated_at=NOW)
+STAMPS = {"created_at": NOW, "updated_at": NOW}
 
 
 def org(conn, name="Acme"):
@@ -17,7 +17,9 @@ def org(conn, name="Acme"):
 
 
 def contact(conn, org_id=None):
-    return conn.execute(insert(contacts).values(name="Ann", organization_id=org_id, **STAMPS)).inserted_primary_key[0]
+    return conn.execute(
+        insert(contacts).values(name="Ann", organization_id=org_id, **STAMPS)
+    ).inserted_primary_key[0]
 
 
 def deal(conn, **kw):
@@ -32,11 +34,22 @@ def activity(conn, **kw):
 
 def test_tables_and_indexes(engine):
     insp = inspect(engine)
-    assert set(insp.get_table_names()) - {"alembic_version"} == {"organizations", "contacts", "deals", "activities"}
+    assert set(insp.get_table_names()) - {"alembic_version"} == {
+        "organizations",
+        "contacts",
+        "deals",
+        "activities",
+    }
     expected = {
         "organizations": {("name",)},
         "contacts": {("name",), ("organization_id",), ("status",)},
-        "deals": {("name",), ("organization_id",), ("contact_id",), ("stage", "position"), ("close_date",)},
+        "deals": {
+            ("name",),
+            ("organization_id",),
+            ("contact_id",),
+            ("stage", "position"),
+            ("close_date",),
+        },
         "activities": {("contact_id",), ("deal_id",), ("occurred_at",), ("done", "follow_up_date")},
     }
     for table, cols in expected.items():
@@ -67,21 +80,29 @@ BAD = {
     "no parent": lambda c: activity(c),
     "note without description": lambda c: activity(c, contact_id=contact(c), description=None),
     "blank description": lambda c: activity(c, contact_id=contact(c), description="  "),
-    "stage change without stages": lambda c: activity(c, deal_id=deal(c), type="stage_change", description=None),
+    "stage change without stages": lambda c: activity(
+        c, deal_id=deal(c), type="stage_change", description=None
+    ),
     "note with stages": lambda c: activity(c, deal_id=deal(c), from_stage="new", to_stage="won"),
 }
 
 
 @pytest.mark.parametrize("case", BAD)
 def test_checks_reject(engine, case):
-    with pytest.raises(IntegrityError):
-        with engine.begin() as conn:
-            BAD[case](conn)
+    with pytest.raises(IntegrityError), engine.begin() as conn:
+        BAD[case](conn)
 
 
 def test_stage_change_without_description_is_fine(engine):
     with engine.begin() as conn:
-        activity(conn, deal_id=deal(conn), type="stage_change", description=None, from_stage="new", to_stage="won")
+        activity(
+            conn,
+            deal_id=deal(conn),
+            type="stage_change",
+            description=None,
+            from_stage="new",
+            to_stage="won",
+        )
 
 
 def test_delete_org_unlinks(engine):

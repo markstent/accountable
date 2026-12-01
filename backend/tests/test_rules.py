@@ -19,7 +19,14 @@ def test_late():
 
 
 def test_usual_probabilities():
-    assert rules.USUAL_PROBABILITY == {"new": 10, "qualified": 25, "proposal": 50, "negotiation": 75, "won": 100, "lost": 0}
+    assert rules.USUAL_PROBABILITY == {
+        "new": 10,
+        "qualified": 25,
+        "proposal": 50,
+        "negotiation": 75,
+        "won": 100,
+        "lost": 0,
+    }
     assert rules.STAGE_LABELS["negotiation"] == "Negotiation"
 
 
@@ -50,14 +57,18 @@ def test_entering_closed_sets_close_date(fixed_today):
     for d in (date(2026, 1, 31), date(2026, 12, 31)):
         fixed_today(d)
         for stage in rules.CLOSED_STAGES:
-            values, change = rules.apply_stage_change(deal(stage="negotiation", close_date=date(2026, 1, 1)), {"stage": stage})
+            values, change = rules.apply_stage_change(
+                deal(stage="negotiation", close_date=date(2026, 1, 1)), {"stage": stage}
+            )
             assert values["close_date"] == d
             assert values["probability"] == rules.USUAL_PROBABILITY[stage]
             assert change == ("negotiation", stage)
 
 
 def _close(current, sent):
-    values, _ = rules.apply_stage_change(deal(close_date=current), {"stage": "won", "close_date": sent})
+    values, _ = rules.apply_stage_change(
+        deal(close_date=current), {"stage": "won", "close_date": sent}
+    )
     return values["close_date"]
 
 
@@ -75,7 +86,9 @@ def test_entering_closed_replaces_a_future_unchanged_or_missing_close_date_with_
 
 
 def test_leaving_closed_keeps_close_date_and_resets_probability():
-    values, change = rules.apply_stage_change(deal(stage="won", probability=100, close_date=date(2026, 5, 5)), {"stage": "proposal"})
+    values, change = rules.apply_stage_change(
+        deal(stage="won", probability=100, close_date=date(2026, 5, 5)), {"stage": "proposal"}
+    )
     assert "close_date" not in values
     assert values["probability"] == 50
     assert change == ("won", "proposal")

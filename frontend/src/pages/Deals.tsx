@@ -31,18 +31,39 @@ const columns: Col<Deal>[] = [
     header: 'Organization',
     sortable: true,
     hideBelow: 'sm',
-    cell: (d) => <RecordLink kind="organizations" id={d.organization_id} name={d.organization_name} none="No organization" />,
+    cell: (d) => (
+      <RecordLink
+        kind="organizations"
+        id={d.organization_id}
+        name={d.organization_name}
+        none="No organization"
+      />
+    ),
   },
   {
     id: 'contact',
     header: 'Main contact',
     sortable: true,
     hideBelow: 'md',
-    cell: (d) => <RecordLink kind="contacts" id={d.contact_id} name={d.contact_name} none="No contact" />,
+    cell: (d) => (
+      <RecordLink kind="contacts" id={d.contact_id} name={d.contact_name} none="No contact" />
+    ),
   },
   { id: 'stage', header: 'Stage', sortable: true, cell: (d) => <StagePill stage={d.stage} /> },
-  { id: 'value', header: 'Value', sortable: true, align: 'right', cell: (d) => <span className="num">{money(d.value_cents)}</span> },
-  { id: 'probability', header: 'Probability', sortable: true, hideBelow: 'lg', cell: (d) => <span className="num">{percent(d.probability)}</span> },
+  {
+    id: 'value',
+    header: 'Value',
+    sortable: true,
+    align: 'right',
+    cell: (d) => <span className="num">{money(d.value_cents)}</span>,
+  },
+  {
+    id: 'probability',
+    header: 'Probability',
+    sortable: true,
+    hideBelow: 'lg',
+    cell: (d) => <span className="num">{percent(d.probability)}</span>,
+  },
   {
     id: 'close_date',
     header: 'Close date',
@@ -58,7 +79,10 @@ const columns: Col<Deal>[] = [
 ]
 
 const isStage = (s: string | null): s is Stage => STAGES.some((x) => x.key === s)
-const STAGE_OPTIONS = [{ value: 'all' as const, label: 'All' }, ...STAGES.map((s) => ({ value: s.key, label: s.label }))]
+const STAGE_OPTIONS = [
+  { value: 'all' as const, label: 'All' },
+  ...STAGES.map((s) => ({ value: s.key, label: s.label })),
+]
 
 export function Deals() {
   const t = useTableParams('close_date')
@@ -102,26 +126,49 @@ export function Deals() {
         defaultSort="close_date"
         onEdit={(record) => setForm({ record })}
         onDelete={setDoomed}
-        toolbar={<Segmented label="Stage" value={stage ?? 'all'} options={STAGE_OPTIONS} onChange={setStage} />}
+        toolbar={
+          <Segmented
+            label="Stage"
+            value={stage ?? 'all'}
+            options={STAGE_OPTIONS}
+            onChange={setStage}
+          />
+        }
         filtered={!!stage}
         emptyState={
           <EmptyState
             icon={Handshake}
             title="No deals yet"
             text="Add the deals you're working on."
-            action={<button type="button" className="btn" onClick={add}>Add deal</button>}
+            action={
+              <button type="button" className="btn" onClick={add}>
+                Add deal
+              </button>
+            }
           />
         }
         noResults={
           <EmptyState
             icon={Handshake}
             title={t.q ? `No deals match "${t.q}"` : 'No deals match this filter'}
-            action={<button type="button" className="btn sec" onClick={clearFilters}>{stage ? 'Clear filters' : 'Clear search'}</button>}
+            action={
+              <button type="button" className="btn sec" onClick={clearFilters}>
+                {stage ? 'Clear filters' : 'Clear search'}
+              </button>
+            }
           />
         }
       />
       <DealForm open={form !== null} onOpenChange={() => setForm(null)} record={form?.record} />
-      {doomed && <ConfirmDelete kind="deals" id={doomed.id} name={doomed.name} open onOpenChange={() => setDoomed(null)} />}
+      {doomed && (
+        <ConfirmDelete
+          kind="deals"
+          id={doomed.id}
+          name={doomed.name}
+          open
+          onOpenChange={() => setDoomed(null)}
+        />
+      )}
     </>
   )
 }

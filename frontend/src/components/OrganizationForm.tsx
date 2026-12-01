@@ -28,11 +28,17 @@ function OrganizationDialog({ onOpenChange, record, defaults, onSaved }: Omit<Pr
     notes: start?.notes ?? '',
   })
   const industries = useLookup('industries')
-  const { formRef, errors, saving, save, clearError } = useRecordSubmit('organizations', record, 'Organization', (saved) => {
-    onOpenChange(false)
-    onSaved?.(saved)
-  })
-  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value })
+  const { formRef, errors, saving, save, clearError } = useRecordSubmit(
+    'organizations',
+    record,
+    'Organization',
+    (saved) => {
+      onOpenChange(false)
+      onSaved?.(saved)
+    },
+  )
+  const set = (k: keyof typeof v) => (e: { target: { value: string } }) =>
+    setV({ ...v, [k]: e.target.value })
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -55,19 +61,46 @@ function OrganizationDialog({ onOpenChange, record, defaults, onSaved }: Omit<Pr
     >
       <div className="form-grid">
         <Field id="name" label="Name" error={errors.name}>
-          <input className="inp" {...fieldProps('name', errors.name)} value={v.name} onChange={set('name')} autoComplete="off" />
+          <input
+            className="inp"
+            {...fieldProps('name', errors.name)}
+            value={v.name}
+            onChange={set('name')}
+            autoComplete="off"
+          />
         </Field>
         <Field id="website" label="Website" error={errors.website}>
-          <input className="inp" {...fieldProps('website', errors.website)} value={v.website} onChange={set('website')} placeholder="example.com" autoComplete="off" />
+          <input
+            className="inp"
+            {...fieldProps('website', errors.website)}
+            value={v.website}
+            onChange={set('website')}
+            placeholder="example.com"
+            autoComplete="off"
+          />
         </Field>
         <Field id="industry" label="Industry" error={errors.industry}>
-          <input className="inp" {...fieldProps('industry', errors.industry)} value={v.industry} onChange={set('industry')} list="industry-options" autoComplete="off" />
+          <input
+            className="inp"
+            {...fieldProps('industry', errors.industry)}
+            value={v.industry}
+            onChange={set('industry')}
+            list="industry-options"
+            autoComplete="off"
+          />
           <datalist id="industry-options">
-            {industries.data?.map((i) => <option key={i} value={i} />)}
+            {industries.data?.map((i) => (
+              <option key={i} value={i} />
+            ))}
           </datalist>
         </Field>
         <Field id="notes" label="Notes" error={errors.notes}>
-          <textarea className="inp" {...fieldProps('notes', errors.notes)} value={v.notes} onChange={set('notes')} />
+          <textarea
+            className="inp"
+            {...fieldProps('notes', errors.notes)}
+            value={v.notes}
+            onChange={set('notes')}
+          />
         </Field>
       </div>
     </RecordDialog>

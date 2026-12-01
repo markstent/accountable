@@ -20,7 +20,10 @@ export function RecentActivity({ items }: { items: Activity[] }) {
             const { icon: Icon, label } = ICONS[a.type]
             return (
               <li key={a.id} className="dl-row dl-ra">
-                <span className={a.type === 'stage_change' ? 'dl-icon info' : 'dl-icon'} title={label}>
+                <span
+                  className={a.type === 'stage_change' ? 'dl-icon info' : 'dl-icon'}
+                  title={label}
+                >
                   <Icon size={14} aria-hidden="true" />
                   <span className="sr-only">{label}</span>
                 </span>

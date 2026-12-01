@@ -24,8 +24,16 @@ function Deals({ contact }: { contact: Contact }) {
   }
   return (
     <>
-      <LinkedPanel title="Deals" total={deals.data?.total} addLabel="Add deal" onAdd={() => setAdding(true)} empty="No deals yet">
-        {deals.data?.items.map((d) => <DealRow key={d.id} d={d} />)}
+      <LinkedPanel
+        title="Deals"
+        total={deals.data?.total}
+        addLabel="Add deal"
+        onAdd={() => setAdding(true)}
+        empty="No deals yet"
+      >
+        {deals.data?.items.map((d) => (
+          <DealRow key={d.id} d={d} />
+        ))}
       </LinkedPanel>
       <DealForm open={adding} onOpenChange={setAdding} defaults={defaults} />
     </>
@@ -42,14 +50,25 @@ export function ContactPage() {
       form={ContactForm}
       facts={(c) => (
         <Facts>
-          <Fact label="Email" fit>{c.email && <a className="lk" href={`mailto:${c.email}`}>{c.email}</a>}</Fact>
+          <Fact label="Email" fit>
+            {c.email && (
+              <a className="lk" href={`mailto:${c.email}`}>
+                {c.email}
+              </a>
+            )}
+          </Fact>
           <Fact label="Phone">{c.phone && <span className="num">{c.phone}</span>}</Fact>
           <Fact label="Job title">{c.job_title}</Fact>
           <Fact label="Status">
             <StatusPill status={c.status} />
           </Fact>
           <Fact label="Organization">
-            <RecordLink kind="organizations" id={c.organization_id} name={c.organization_name} none="No organization" />
+            <RecordLink
+              kind="organizations"
+              id={c.organization_id}
+              name={c.organization_name}
+              none="No organization"
+            />
           </Fact>
         </Facts>
       )}

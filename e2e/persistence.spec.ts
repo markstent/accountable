@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+import type { ListOf, Timeline } from '../frontend/src/lib/api'
 import { test, expect } from './support/fixtures'
 import { startApp } from './support/app'
 
@@ -25,10 +26,23 @@ test.afterAll(async () => {
   await fs.rm(dir, { recursive: true, force: true })
 })
 
-const names = { org: 'Persist Org', renamed: 'Persist Org Renamed', contact: 'Persist Contact', deal: 'Persist Deal', doomed: 'Persist Doomed Deal', note: 'Persist note text' }
+const names = {
+  org: 'Persist Org',
+  renamed: 'Persist Org Renamed',
+  contact: 'Persist Contact',
+  deal: 'Persist Deal',
+  doomed: 'Persist Doomed Deal',
+  note: 'Persist note text',
+}
 
-async function list(request: import('@playwright/test').APIRequestContext, kind: string, q: string) {
-  return (await (await request.get(`${API}/${kind}?q=${encodeURIComponent(q)}`)).json()) as { items: any[]; total: number }
+async function list<K extends 'organizations' | 'contacts' | 'deals'>(
+  request: import('@playwright/test').APIRequestContext,
+  kind: K,
+  q: string,
+) {
+  return (await (
+    await request.get(`${API}/${kind}?q=${encodeURIComponent(q)}`)
+  ).json()) as ListOf[K]
 }
 
 /** Everything the test made, as it should be after the edit and the delete. */
@@ -41,11 +55,16 @@ async function expectAll(request: import('@playwright/test').APIRequestContext) 
   expect(contacts.items[0].organization_id).toBe(orgs.items[0].id)
   const deals = await list(request, 'deals', 'Persist')
   expect(deals.items.map((d) => d.name)).toEqual([names.deal])
-  const timeline = await (await request.get(`${API}/contacts/${contacts.items[0].id}/timeline`)).json()
-  expect(timeline.items.map((a: any) => a.description)).toEqual([names.note])
+  const timeline = (await (
+    await request.get(`${API}/contacts/${contacts.items[0].id}/timeline`)
+  ).json()) as Timeline
+  expect(timeline.items.map((a) => a.description)).toEqual([names.note])
 }
 
-test('create, edit and delete, and everything is there after a reload', async ({ page, request }) => {
+test('create, edit and delete, and everything is there after a reload', async ({
+  page,
+  request,
+}) => {
   const url = app!.url
   await page.goto(`${url}/organizations`)
   await page.getByRole('button', { name: 'Add organization' }).click()
@@ -111,7 +130,10 @@ test('create, edit and delete, and everything is there after a reload', async ({
   await expect(page.getByRole('row').filter({ hasText: names.doomed })).toHaveCount(0)
 })
 
-test('everything is still there after the app is stopped and started again', async ({ page, request }) => {
+test('everything is still there after the app is stopped and started again', async ({
+  page,
+  request,
+}) => {
   await app!.stop()
   app = await startApp({ ...ports, db })
   await expectAll(request)

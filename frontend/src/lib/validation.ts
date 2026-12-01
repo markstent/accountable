@@ -4,7 +4,10 @@ export type Errors = Record<string, string>
 const WEBSITE = /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?([/?#]\S*)?$/i
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
-const blank = (v: unknown) => v === undefined || v === null || String(v).trim() === ''
+const blank = (v: string | null | undefined) => v === undefined || v === null || v.trim() === ''
+
+export const withoutError = (errors: Errors, key: string): Errors =>
+  Object.fromEntries(Object.entries(errors).filter(([k]) => k !== key))
 
 function name(v: { name?: string }, errors: Errors) {
   if (blank(v.name)) errors.name = 'Enter a name'

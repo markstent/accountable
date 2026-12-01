@@ -3,7 +3,14 @@ import { OPEN_STAGES, STAGES, stage, usualProbability } from './stages'
 
 describe('stages', () => {
   it('are in pipeline order', () => {
-    expect(STAGES.map((s) => s.key)).toEqual(['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost'])
+    expect(STAGES.map((s) => s.key)).toEqual([
+      'new',
+      'qualified',
+      'proposal',
+      'negotiation',
+      'won',
+      'lost',
+    ])
     expect(OPEN_STAGES.map((s) => s.key)).toEqual(['new', 'qualified', 'proposal', 'negotiation'])
   })
   it('have the usual probabilities', () => {

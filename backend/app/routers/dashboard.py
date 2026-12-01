@@ -1,10 +1,10 @@
 from datetime import date, datetime, time, timedelta
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from sqlalchemy import Connection, case, func, select
 
 from app import rules
-from app.deps import get_conn
+from app.deps import Conn
 from app.routers.activities import activity_item, activity_select
 from app.schemas import Dashboard
 from app.tables import activities, deals
@@ -40,7 +40,11 @@ def funnel(conn: Connection, since: datetime) -> list[dict]:
         .group_by(activities.c.deal_id)
         .subquery()
     )
-    current = case((deals.c.stage == "won", LAST_OPEN), (deals.c.stage == "lost", 0), else_=stage_index(deals.c.stage))
+    current = case(
+        (deals.c.stage == "won", LAST_OPEN),
+        (deals.c.stage == "lost", 0),
+        else_=stage_index(deals.c.stage),
+    )
     reached = func.max(
         current, func.coalesce(history.c.from_idx, -1), func.coalesce(history.c.to_idx, -1)
     ).label("reached")
@@ -51,7 +55,9 @@ def funnel(conn: Connection, since: datetime) -> list[dict]:
         .subquery()
     )
     cols = []
-    steps = [(s, per_deal.c.reached >= i) for i, s in enumerate(OPEN)] + [("won", per_deal.c.stage == "won")]
+    steps = [(s, per_deal.c.reached >= i) for i, s in enumerate(OPEN)] + [
+        ("won", per_deal.c.stage == "won")
+    ]
     for stage, cond in steps:
         cols.append(func.coalesce(func.sum(case((cond, 1), else_=0)), 0))
         cols.append(func.coalesce(func.sum(case((cond, per_deal.c.value_cents), else_=0)), 0))
@@ -63,21 +69,30 @@ def funnel(conn: Connection, since: datetime) -> list[dict]:
 
 
 @router.get("/dashboard", response_model=Dashboard)
-def dashboard(conn: Connection = Depends(get_conn, scope="function")):
+def dashboard(conn: Conn):
     today = rules.today()
     starts = month_starts(today)
     window_start = starts[0]
     next_month = (today.replace(day=28) + timedelta(days=4)).replace(day=1)
     window_end = next_month - timedelta(days=1)
     months = {
-        d.strftime("%Y-%m"): {"month": d.strftime("%Y-%m"), "revenue_cents": 0, "won": 0, "lost": 0, "pipeline_added_cents": 0, "expected_added_cents": 0}
+        d.strftime("%Y-%m"): {
+            "revenue_cents": 0,
+            "won": 0,
+            "lost": 0,
+            "pipeline_added_cents": 0,
+            "expected_added_cents": 0,
+        }
         for d in starts
     }
 
     closed_month = func.strftime("%Y-%m", deals.c.close_date)
     for month, stage, n, total in conn.execute(
         select(closed_month, deals.c.stage, func.count(), func.sum(deals.c.value_cents))
-        .where(deals.c.stage.in_(rules.CLOSED_STAGES), deals.c.close_date.between(window_start, window_end))
+        .where(
+            deals.c.stage.in_(rules.CLOSED_STAGES),
+            deals.c.close_date.between(window_start, window_end),
+        )
         .group_by(closed_month, deals.c.stage)
     ):
         months[month]["won" if stage == "won" else "lost"] = n
@@ -86,7 +101,11 @@ def dashboard(conn: Connection = Depends(get_conn, scope="function")):
 
     created_month = func.strftime("%Y-%m", deals.c.created_at)
     for month, total, weighted_added in conn.execute(
-        select(created_month, func.sum(deals.c.value_cents), func.sum(deals.c.value_cents * deals.c.probability))
+        select(
+            created_month,
+            func.sum(deals.c.value_cents),
+            func.sum(deals.c.value_cents * deals.c.probability),
+        )
         .where(
             deals.c.stage.in_(OPEN),
             deals.c.created_at >= datetime.combine(window_start, time.min),
@@ -105,9 +124,9 @@ def dashboard(conn: Connection = Depends(get_conn, scope="function")):
         ).where(deals.c.stage.in_(OPEN))
     ).one()
 
-    series = list(months.values())
-    won = sum(m["won"] for m in series)
-    lost = sum(m["lost"] for m in series)
+    series = [{"month": month, **counts} for month, counts in months.items()]
+    won = sum(m["won"] for m in months.values())
+    lost = sum(m["lost"] for m in months.values())
 
     followable = (activities.c.follow_up_date.is_not(None), activities.c.done.is_(False))
     overdue = conn.execute(
@@ -121,7 +140,9 @@ def dashboard(conn: Connection = Depends(get_conn, scope="function")):
         .order_by(activities.c.follow_up_date, activities.c.occurred_at, activities.c.id)
     ).mappings()
     recent = conn.execute(
-        activity_select().order_by(activities.c.occurred_at.desc(), activities.c.id.desc()).limit(10)
+        activity_select()
+        .order_by(activities.c.occurred_at.desc(), activities.c.id.desc())
+        .limit(10)
     ).mappings()
 
     return {

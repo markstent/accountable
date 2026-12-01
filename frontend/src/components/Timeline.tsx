@@ -1,4 +1,13 @@
-import { ArrowRight, Check, FileText, Mail, Pencil, Phone, Trash2, type LucideIcon } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  FileText,
+  Mail,
+  Pencil,
+  Phone,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react'
 import { AlertDialog } from 'radix-ui'
 import { Fragment, useState } from 'react'
 import { Link } from 'react-router'
@@ -26,7 +35,8 @@ export const text = (a: Activity) =>
 function origin(a: Activity, kind: Kind): { to: string; name: string } | null {
   if (kind === 'deals') return null
   if (a.deal_id !== null) return { to: `/deals/${a.deal_id}`, name: a.deal_name ?? 'deal' }
-  if (kind === 'organizations' && a.contact_id !== null) return { to: `/contacts/${a.contact_id}`, name: a.contact_name ?? 'contact' }
+  if (kind === 'organizations' && a.contact_id !== null)
+    return { to: `/contacts/${a.contact_id}`, name: a.contact_name ?? 'contact' }
   return null
 }
 
@@ -56,14 +66,17 @@ export function Timeline({ kind, id }: { kind: Kind; id: number }) {
             return (
               <Fragment key={a.id}>
                 {(i === 0 || items[i - 1].occurred_at.slice(0, 10) !== day) && (
-                  <li className="tl-day">
-                    {dayHeading(day)}
-                  </li>
+                  <li className="tl-day">{dayHeading(day)}</li>
                 )}
                 <li className="tl-item">
                   {editing === a.id && parentKind ? (
                     <div className="tl-edit">
-                      <LogActivityForm parentKind={parentKind} parentId={id} activity={a} onDone={() => setEditing(null)} />
+                      <LogActivityForm
+                        parentKind={parentKind}
+                        parentId={id}
+                        activity={a}
+                        onDone={() => setEditing(null)}
+                      />
                     </div>
                   ) : (
                     <Entry
@@ -81,7 +94,12 @@ export function Timeline({ kind, id }: { kind: Kind; id: number }) {
         </ul>
       )}
       {timeline.hasNextPage && (
-        <button type="button" className="btn sec tl-more" disabled={timeline.isFetchingNextPage} onClick={() => void timeline.fetchNextPage()}>
+        <button
+          type="button"
+          className="btn sec tl-more"
+          disabled={timeline.isFetchingNextPage}
+          onClick={() => void timeline.fetchNextPage()}
+        >
           {timeline.isFetchingNextPage ? 'Loading...' : 'Show more'}
         </button>
       )}
@@ -136,7 +154,13 @@ function Entry({
           )}
           {a.follow_up_date && (
             <label className="tl-done">
-              <input type="checkbox" className="cb" checked={a.done} disabled={update.isPending} onChange={(e) => toggle(e.target.checked)} />
+              <input
+                type="checkbox"
+                className="cb"
+                checked={a.done}
+                disabled={update.isPending}
+                onChange={(e) => toggle(e.target.checked)}
+              />
               Done
             </label>
           )}
@@ -144,10 +168,20 @@ function Entry({
       </div>
       {a.type !== 'stage_change' && canEdit && (
         <span className="row-actions tl-actions">
-          <button type="button" className="icon-btn" aria-label={`Edit ${label.toLowerCase()}`} onClick={onEdit}>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={`Edit ${label.toLowerCase()}`}
+            onClick={onEdit}
+          >
             <Pencil size={15} aria-hidden="true" />
           </button>
-          <button type="button" className="icon-btn" aria-label={`Delete ${label.toLowerCase()}`} onClick={onDelete}>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={`Delete ${label.toLowerCase()}`}
+            onClick={onDelete}
+          >
             <Trash2 size={15} aria-hidden="true" />
           </button>
         </span>

@@ -26,10 +26,14 @@ const CardBody = memo(function CardBody({ deal }: { deal: Deal }) {
         {deal.is_late && <LateLabel />}
       </div>
       <div className="dn">{deal.name}</div>
-      <div className={deal.organization_name ? 'org' : 'org none'}>{deal.organization_name ?? 'No organization'}</div>
+      <div className={deal.organization_name ? 'org' : 'org none'}>
+        {deal.organization_name ?? 'No organization'}
+      </div>
       <div className="cm">
         <span className="v num">{money(deal.value_cents)}</span>
-        {deal.close_date && <span className={`d num${deal.is_late ? ' lt' : ''}`}>{date(deal.close_date)}</span>}
+        {deal.close_date && (
+          <span className={`d num${deal.is_late ? ' lt' : ''}`}>{date(deal.close_date)}</span>
+        )}
       </div>
       {deal.contact_name ? (
         <div className="pc">
@@ -65,7 +69,9 @@ export const CardView = forwardRef<HTMLAnchorElement, Props>(function CardView(
 })
 
 export const Card = memo(function Card({ deal }: { deal: Deal }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: deal.id })
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: deal.id,
+  })
   // dnd-kit marks the node role="button"; this one stays a link, and Space (not Enter) lifts it.
   const style: CSSProperties = { transform: CSS.Translate.toString(transform), transition }
   return (

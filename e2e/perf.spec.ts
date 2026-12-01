@@ -3,6 +3,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
+import type { Pipeline } from '../frontend/src/lib/api'
 import { test, expect } from './support/fixtures'
 import { startApp } from './support/app'
 import { dragListening } from './support/keyboard'
@@ -56,9 +57,15 @@ const foot = (page: Page) => page.locator(FOOT)
 
 /** Waits until the text of `selector` is no longer `was`, checking every frame (expect() backs off to 1 s). */
 const changes = (page: Page, selector: string, was: string) =>
-  page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent !== w, [selector, was], { timeout: 5000 })
+  page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent !== w, [selector, was], {
+    timeout: 5000,
+  })
 
-const screens: [string, string, (p: import('@playwright/test').Page) => import('@playwright/test').Locator][] = [
+const screens: [
+  string,
+  string,
+  (p: import('@playwright/test').Page) => import('@playwright/test').Locator,
+][] = [
   ['dashboard', '/', (p) => p.locator('.row3 .panel').last()],
   ['organizations', '/organizations', (p) => foot(p).filter({ hasText: 'of 5,000' })],
   ['contacts', '/contacts', (p) => foot(p).filter({ hasText: 'of 5,000' })],
@@ -79,7 +86,9 @@ test('a long pipeline column draws at most 200 cards but counts them all', async
   expect(await col.locator('a.card').count()).toBeLessThanOrEqual(200)
 })
 
-test('a long column lets go of the cards it drew once the page scrolls back up', async ({ page }) => {
+test('a long column lets go of the cards it drew once the page scrolls back up', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${app!.url}/pipeline`)
   const cards = page.locator('section.col[data-stage="new"] a.card')
@@ -150,7 +159,7 @@ for (const [name, route, search] of [
 test.describe('dragging on a long column', () => {
   const api = () => 'http://127.0.0.1:8106/api'
   const newColumn = async (request: import('@playwright/test').APIRequestContext) =>
-    (await (await request.get(`${api()}/pipeline`)).json()).columns[0].deals as { id: number; name: string }[]
+    ((await (await request.get(`${api()}/pipeline`)).json()) as Pipeline).columns[0].deals
 
   test('stays smooth and can drop past the first 200 cards', async ({ page, request }) => {
     test.setTimeout(120_000)
@@ -174,22 +183,34 @@ test.describe('dragging on a long column', () => {
     await card.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     const b = (await card.boundingBox())!
     // Watched inside the page, so the wait itself does not add polling work to the drag.
-    const landed = page.evaluate(() => new Promise<void>((res) => {
-      const mo = new MutationObserver(() => {
-        if (document.querySelector('section[data-stage="new"] a.card.dragging')) { mo.disconnect(); res() }
-      })
-      mo.observe(document.body, { subtree: true, childList: true })
-    }))
+    const landed = page.evaluate(
+      () =>
+        new Promise<void>((res) => {
+          const mo = new MutationObserver(() => {
+            if (document.querySelector('section[data-stage="new"] a.card.dragging')) {
+              mo.disconnect()
+              res()
+            }
+          })
+          mo.observe(document.body, { subtree: true, childList: true })
+        }),
+    )
     await within('drag over long column', async () => {
       await page.mouse.move(b.x + b.width / 2, b.y + 4, { steps: 10 })
       await landed
     })
     await page.mouse.up()
     await expect
-      .poll(async () => (await newColumn(request)).findIndex((d) => d.name === moverName), { timeout: 10_000 })
+      .poll(async () => (await newColumn(request)).findIndex((d) => d.name === moverName), {
+        timeout: 10_000,
+      })
       .toBeGreaterThan(250)
     const after = await newColumn(request)
-    expect(Math.abs(after.findIndex((d) => d.name === moverName) - after.findIndex((d) => d.name === target))).toBeLessThanOrEqual(2)
+    expect(
+      Math.abs(
+        after.findIndex((d) => d.name === moverName) - after.findIndex((d) => d.name === target),
+      ),
+    ).toBeLessThanOrEqual(2)
   })
 
   test('a keyboard drag can move a card past the first 200', async ({ page, request }) => {
@@ -204,16 +225,22 @@ test.describe('dragging on a long column', () => {
     await c.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     await c.focus()
     await page.keyboard.press('Space')
-    await expect(page.locator('[aria-live]').first()).toHaveText(`${name} is over New, position 196`)
+    await expect(page.locator('[aria-live]').first()).toHaveText(
+      `${name} is over New, position 196`,
+    )
     await dragListening(page)
     // Each step waits for the announced position, so a step never lands before the cards under it are drawn.
     for (let i = 1; i <= 10; i++) {
       await page.keyboard.press('ArrowDown')
-      await expect(page.locator('[aria-live]').first()).toHaveText(`${name} is over New, position ${196 + i}`)
+      await expect(page.locator('[aria-live]').first()).toHaveText(
+        `${name} is over New, position ${196 + i}`,
+      )
     }
     await page.keyboard.press('Space')
     await expect
-      .poll(async () => (await newColumn(request)).findIndex((d) => d.name === name), { timeout: 10_000 })
+      .poll(async () => (await newColumn(request)).findIndex((d) => d.name === name), {
+        timeout: 10_000,
+      })
       .toBeGreaterThanOrEqual(200)
     // The card stays drawn where it was dropped, and keeps focus there.
     await expect(col.locator(`a.card[href="/deals/${before[195].id}"]`)).toBeFocused()

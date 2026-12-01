@@ -19,9 +19,21 @@ def test_empty_database(client, fixed_today):
     assert d["today"] == "2026-11-27"
     assert d["win_rate"] is None and d["won_count_12m"] == 0 and d["lost_count_12m"] == 0
     assert (d["revenue_this_month_cents"], d["revenue_last_month_cents"]) == (0, 0)
-    assert (d["open_pipeline_cents"], d["open_deal_count"], d["expected_revenue_cents"]) == (0, 0, 0)
+    assert (d["open_pipeline_cents"], d["open_deal_count"], d["expected_revenue_cents"]) == (
+        0,
+        0,
+        0,
+    )
     assert len(d["months"]) == 12
-    assert all(m["revenue_cents"] == m["won"] == m["lost"] == m["pipeline_added_cents"] == m["expected_added_cents"] == 0 for m in d["months"])
+    assert all(
+        m["revenue_cents"]
+        == m["won"]
+        == m["lost"]
+        == m["pipeline_added_cents"]
+        == m["expected_added_cents"]
+        == 0
+        for m in d["months"]
+    )
     assert [(f["stage"], f["count"], f["value_cents"]) for f in d["funnel"]] == [
         (s, 0, 0) for s in ("new", "qualified", "proposal", "negotiation", "won")
     ]
@@ -31,8 +43,20 @@ def test_empty_database(client, fixed_today):
 def test_twelve_months_cross_the_year_and_end_with_this_month(client, fixed_today):
     fixed_today(date(2026, 1, 15))
     keys = month_keys(get(client))
-    assert keys == ["2025-02", "2025-03", "2025-04", "2025-05", "2025-06", "2025-07", "2025-08",
-                    "2025-09", "2025-10", "2025-11", "2025-12", "2026-01"]
+    assert keys == [
+        "2025-02",
+        "2025-03",
+        "2025-04",
+        "2025-05",
+        "2025-06",
+        "2025-07",
+        "2025-08",
+        "2025-09",
+        "2025-10",
+        "2025-11",
+        "2025-12",
+        "2026-01",
+    ]
 
 
 def test_month_ends_and_leap_day(client, fixed_today):
@@ -62,10 +86,18 @@ def test_revenue_counted_in_close_date_month_and_window_edges(client, api, fixed
     assert d["revenue_this_month_cents"] == 15000 and d["revenue_last_month_cents"] == 2000
     by = {m["month"]: m for m in d["months"]}
     assert by["2025-02"]["revenue_cents"] == 700 and by["2025-02"]["won"] == 1
-    assert by["2025-12"]["won"] == 1 and by["2025-12"]["lost"] == 1 and by["2025-12"]["revenue_cents"] == 2000
+    assert (
+        by["2025-12"]["won"] == 1
+        and by["2025-12"]["lost"] == 1
+        and by["2025-12"]["revenue_cents"] == 2000
+    )
     assert by["2026-01"]["won"] == 2 and by["2026-01"]["lost"] == 0
     assert sum(m["revenue_cents"] for m in d["months"]) == 17700
-    assert [m["revenue_cents"] for m in d["months"] if m["month"] not in ("2025-02", "2025-12", "2026-01")] == [0] * 9
+    assert [
+        m["revenue_cents"]
+        for m in d["months"]
+        if m["month"] not in ("2025-02", "2025-12", "2026-01")
+    ] == [0] * 9
     assert (d["won_count_12m"], d["lost_count_12m"]) == (4, 1)
     assert d["win_rate"] == 0.8
 
@@ -89,7 +121,9 @@ def test_open_figures_and_pipeline_added_by_creation_month(client, api, fixed_to
     by = {m["month"]: m for m in d["months"]}
     assert by["2025-06"]["pipeline_added_cents"] == 4000
     assert by["2025-06"]["expected_added_cents"] == (3000 * 10 + 1000 * 75 + 50) // 100
-    assert sum(m["expected_added_cents"] for m in d["months"]) == by["2025-06"]["expected_added_cents"]
+    assert (
+        sum(m["expected_added_cents"] for m in d["months"]) == by["2025-06"]["expected_added_cents"]
+    )
     assert sum(m["pipeline_added_cents"] for m in d["months"]) == 4000
     assert d["open_pipeline_cents"] == 13999 and d["open_deal_count"] == 3
     assert d["expected_revenue_cents"] == (3000 * 10 + 1000 * 75 + 9999 * 10 + 50) // 100
@@ -98,7 +132,7 @@ def test_open_figures_and_pipeline_added_by_creation_month(client, api, fixed_to
 def test_follow_ups_edges_and_ordering(client, api, fixed_today):
     fixed_today(TODAY)
     c, deal = api.contact("Jo"), api.deal("Big")
-    day = lambda n: str(TODAY + timedelta(days=n))  # noqa: E731
+    day = lambda n: str(TODAY + timedelta(days=n))
     api.activity("contacts", c["id"], "overdue newer", follow_up_date=day(-1))
     api.activity("deals", deal["id"], "overdue older", follow_up_date=day(-10))
     api.activity("contacts", c["id"], "today", follow_up_date=day(0))

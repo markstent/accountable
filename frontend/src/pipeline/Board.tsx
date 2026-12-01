@@ -26,7 +26,8 @@ import { Column } from './Column'
 
 type Layout = Record<Stage, Deal[]>
 
-const layoutOf = (board: Pipeline) => Object.fromEntries(board.columns.map((c) => [c.stage, c.deals])) as Layout
+const layoutOf = (board: Pipeline) =>
+  Object.fromEntries(board.columns.map((c) => [c.stage, c.deals])) as Layout
 
 /** The column a card, or a column itself, belongs to in this layout. */
 const containerOf = (layout: Layout, id: UniqueIdentifier) =>
@@ -51,7 +52,11 @@ export function Board() {
   const refocus = useRef<{ id: number; stage: Stage } | null>(null)
   useEffect(() => {
     const want = refocus.current
-    const link = want && document.querySelector<HTMLElement>(`[data-stage="${want.stage}"] a.card[href="/deals/${want.id}"]`)
+    const link =
+      want &&
+      document.querySelector<HTMLElement>(
+        `[data-stage="${want.stage}"] a.card[href="/deals/${want.id}"]`,
+      )
     if (link) {
       refocus.current = null
       link.focus()
@@ -65,7 +70,8 @@ export function Board() {
     }),
   )
 
-  if (isError) return <p className="muted">Can't load the pipeline. Is Accountable still running?</p>
+  if (isError)
+    return <p className="muted">Can't load the pipeline. Is Accountable still running?</p>
   if (!board) return <div className="board" aria-busy="true" />
 
   // While a card is held, it moves between columns in this local layout only (never the cache or
@@ -81,9 +87,13 @@ export function Board() {
     if (!over || !stage) return null
     const overStage = containerOf(current, over.id)!
     const at = current[overStage].findIndex((d) => d.id === over.id)
-    return { stage: overStage, index: at < 0 ? current[overStage].length - (overStage === stage ? 1 : 0) : at }
+    return {
+      stage: overStage,
+      index: at < 0 ? current[overStage].length - (overStage === stage ? 1 : 0) : at,
+    }
   }
-  const where = (p: { stage: Stage; index: number } | null) => (p ? `${label(p.stage)}, position ${p.index + 1}` : '')
+  const where = (p: { stage: Stage; index: number } | null) =>
+    p ? `${label(p.stage)}, position ${p.index + 1}` : ''
   const announcements: Announcements = {
     onDragStart: ({ active }) => `Picked up ${nameOf(active.id)}`,
     onDragOver: ({ active, over }) => {
@@ -173,7 +183,7 @@ export function Board() {
       measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
       onDragStart={({ active }) => setActiveId(active.id as number)}
       onDragOver={onDragOver}
-      onDragEnd={onDragEnd}
+      onDragEnd={(event) => void onDragEnd(event)}
       onDragCancel={onDragCancel}
     >
       <div className="board">

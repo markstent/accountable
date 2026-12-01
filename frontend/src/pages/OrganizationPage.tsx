@@ -16,12 +16,22 @@ import { useList } from '../lib/queries'
 
 function Linked({ organization }: { organization: Organization }) {
   const [adding, setAdding] = useState<'contact' | 'deal' | null>(null)
-  const contacts = useList('contacts', { organization_id: organization.id, sort: 'name', page_size: 200 })
+  const contacts = useList('contacts', {
+    organization_id: organization.id,
+    sort: 'name',
+    page_size: 200,
+  })
   const deals = useList('deals', { organization_id: organization.id, page_size: 200 })
   const defaults = { organization_id: organization.id, organization_name: organization.name }
   return (
     <>
-      <LinkedPanel title="Contacts" total={contacts.data?.total} addLabel="Add contact" onAdd={() => setAdding('contact')} empty="No contacts yet">
+      <LinkedPanel
+        title="Contacts"
+        total={contacts.data?.total}
+        addLabel="Add contact"
+        onAdd={() => setAdding('contact')}
+        empty="No contacts yet"
+      >
         {contacts.data?.items.map((c) => (
           <li key={c.id} className="lrow">
             <Link to={`/contacts/${c.id}`} className="t1">
@@ -32,10 +42,22 @@ function Linked({ organization }: { organization: Organization }) {
           </li>
         ))}
       </LinkedPanel>
-      <LinkedPanel title="Deals" total={deals.data?.total} addLabel="Add deal" onAdd={() => setAdding('deal')} empty="No deals yet">
-        {deals.data?.items.map((d) => <DealRow key={d.id} d={d} />)}
+      <LinkedPanel
+        title="Deals"
+        total={deals.data?.total}
+        addLabel="Add deal"
+        onAdd={() => setAdding('deal')}
+        empty="No deals yet"
+      >
+        {deals.data?.items.map((d) => (
+          <DealRow key={d.id} d={d} />
+        ))}
       </LinkedPanel>
-      <ContactForm open={adding === 'contact'} onOpenChange={() => setAdding(null)} defaults={defaults} />
+      <ContactForm
+        open={adding === 'contact'}
+        onOpenChange={() => setAdding(null)}
+        defaults={defaults}
+      />
       <DealForm open={adding === 'deal'} onOpenChange={() => setAdding(null)} defaults={defaults} />
     </>
   )

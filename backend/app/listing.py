@@ -1,8 +1,9 @@
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
 from fastapi import HTTPException, Query
-from sqlalchemy import Column, Connection, ColumnElement, Select, func, or_
+from sqlalchemy import ColumnElement, Connection, Select, func, or_
 
 
 @dataclass
@@ -24,7 +25,7 @@ def list_params(
     return ListParams(q, sort, dir, page, page_size)
 
 
-def search_clause(columns: list[ColumnElement], q: str) -> ColumnElement | None:
+def search_clause(columns: Sequence[ColumnElement], q: str) -> ColumnElement | None:
     q = q.strip()
     if not q:
         return None
@@ -35,10 +36,10 @@ def search_clause(columns: list[ColumnElement], q: str) -> ColumnElement | None:
 def list_page(
     conn: Connection,
     base: Select,
-    id_col: Column,
+    id_col: ColumnElement,
     params: ListParams,
-    search: list[ColumnElement],
-    sorts: dict[str, ColumnElement],
+    search: Sequence[ColumnElement],
+    sorts: Mapping[str, ColumnElement],
     default_sort: str,
     extra: ColumnElement | None = None,
 ) -> tuple[list, int]:

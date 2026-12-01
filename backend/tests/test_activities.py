@@ -1,4 +1,4 @@
-from datetime import date, datetime, time
+from datetime import date
 
 import pytest
 
@@ -16,7 +16,13 @@ def test_log_on_a_contact_and_on_a_deal(api, fixed_today):
     assert a["occurred_at"] == "2026-11-27T12:00:00" and a["done"] is False
     assert a["follow_up_date"] is None and a["is_overdue"] is False
     assert a["from_stage"] is None and a["to_stage"] is None
-    b = api.activity("deals", d["id"], type="email", occurred_at="2026-11-01T09:30:00", follow_up_date="2026-12-01")
+    b = api.activity(
+        "deals",
+        d["id"],
+        type="email",
+        occurred_at="2026-11-01T09:30:00",
+        follow_up_date="2026-12-01",
+    )
     assert b["deal_id"] == d["id"] and b["deal_name"] == "Big" and b["contact_id"] is None
     assert b["occurred_at"] == "2026-11-01T09:30:00" and b["follow_up_date"] == "2026-12-01"
 
@@ -40,7 +46,9 @@ def test_log_validation(client, api, body):
 
 def test_parent_must_exist(client):
     body = {"type": "note", "description": "x"}
-    assert client.post("/api/contacts/9/activities", json=body).json() == {"detail": "Contact not found"}
+    assert client.post("/api/contacts/9/activities", json=body).json() == {
+        "detail": "Contact not found"
+    }
     assert client.post("/api/deals/9/activities", json=body).json() == {"detail": "Deal not found"}
 
 
@@ -61,11 +69,27 @@ def test_edit_done_undone_and_clear_follow_up(client, api, fixed_today):
     r = client.patch(url, json={"done": False}).json()
     assert r["done"] is False and r["is_overdue"] is True
     r = client.patch(
-        url, json={"type": "call", "description": " New ", "occurred_at": "2026-11-02T08:00:00", "follow_up_date": None}
+        url,
+        json={
+            "type": "call",
+            "description": " New ",
+            "occurred_at": "2026-11-02T08:00:00",
+            "follow_up_date": None,
+        },
     ).json()
-    assert (r["type"], r["description"], r["occurred_at"], r["follow_up_date"]) == ("call", "New", "2026-11-02T08:00:00", None)
+    assert (r["type"], r["description"], r["occurred_at"], r["follow_up_date"]) == (
+        "call",
+        "New",
+        "2026-11-02T08:00:00",
+        None,
+    )
     assert r["is_overdue"] is False
-    for bad in ({"description": ""}, {"type": "stage_change"}, {"done": None}, {"occurred_at": None}):
+    for bad in (
+        {"description": ""},
+        {"type": "stage_change"},
+        {"done": None},
+        {"occurred_at": None},
+    ):
         assert client.patch(url, json=bad).status_code == 422
 
 
@@ -73,7 +97,9 @@ def test_delete(client, api):
     a = api.activity("contacts", api.contact("Jo")["id"])
     assert client.delete(f"/api/activities/{a['id']}").status_code == 204
     assert client.delete(f"/api/activities/{a['id']}").status_code == 404
-    assert client.patch(f"/api/activities/{a['id']}", json={"done": True}).json() == {"detail": "Activity not found"}
+    assert client.patch(f"/api/activities/{a['id']}", json={"done": True}).json() == {
+        "detail": "Activity not found"
+    }
 
 
 def test_stage_changes_cannot_be_edited_or_deleted(client, api):

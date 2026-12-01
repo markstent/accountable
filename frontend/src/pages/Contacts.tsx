@@ -27,21 +27,46 @@ const columns: Col<Contact>[] = [
     id: 'organization',
     header: 'Organization',
     sortable: true,
-    cell: (c) => <RecordLink kind="organizations" id={c.organization_id} name={c.organization_name} none="No organization" />,
+    cell: (c) => (
+      <RecordLink
+        kind="organizations"
+        id={c.organization_id}
+        name={c.organization_name}
+        none="No organization"
+      />
+    ),
   },
-  { id: 'job_title', header: 'Job title', sortable: true, hideBelow: 'lg', cell: (c) => c.job_title },
+  {
+    id: 'job_title',
+    header: 'Job title',
+    sortable: true,
+    hideBelow: 'lg',
+    cell: (c) => c.job_title,
+  },
   {
     id: 'email',
     header: 'Email',
     sortable: true,
     hideBelow: 'lg',
-    cell: (c) => c.email && <a className="lk" href={`mailto:${c.email}`}>{c.email}</a>,
+    cell: (c) =>
+      c.email && (
+        <a className="lk" href={`mailto:${c.email}`}>
+          {c.email}
+        </a>
+      ),
   },
-  { id: 'phone', header: 'Phone', sortable: true, hideBelow: 'lg', cell: (c) => c.phone && <span className="num">{c.phone}</span> },
+  {
+    id: 'phone',
+    header: 'Phone',
+    sortable: true,
+    hideBelow: 'lg',
+    cell: (c) => c.phone && <span className="num">{c.phone}</span>,
+  },
   { id: 'status', header: 'Status', sortable: true, cell: (c) => <StatusPill status={c.status} /> },
 ]
 
-const isStatus = (s: string | null): s is Status => s === 'lead' || s === 'qualified' || s === 'customer'
+const isStatus = (s: string | null): s is Status =>
+  s === 'lead' || s === 'qualified' || s === 'customer'
 
 export function Contacts() {
   const t = useTableParams('name')
@@ -91,26 +116,49 @@ export function Contacts() {
         defaultSort="name"
         onEdit={(record) => setForm({ record })}
         onDelete={setDoomed}
-        toolbar={<Segmented label="Status" value={status ?? 'all'} options={options} onChange={setStatus} />}
+        toolbar={
+          <Segmented
+            label="Status"
+            value={status ?? 'all'}
+            options={options}
+            onChange={setStatus}
+          />
+        }
         filtered={!!status}
         emptyState={
           <EmptyState
             icon={Users}
             title="No contacts yet"
             text="Add the people you sell to."
-            action={<button type="button" className="btn" onClick={add}>Add contact</button>}
+            action={
+              <button type="button" className="btn" onClick={add}>
+                Add contact
+              </button>
+            }
           />
         }
         noResults={
           <EmptyState
             icon={Users}
             title={t.q ? `No contacts match "${t.q}"` : 'No contacts match this filter'}
-            action={<button type="button" className="btn sec" onClick={clearFilters}>{status ? 'Clear filters' : 'Clear search'}</button>}
+            action={
+              <button type="button" className="btn sec" onClick={clearFilters}>
+                {status ? 'Clear filters' : 'Clear search'}
+              </button>
+            }
           />
         }
       />
       <ContactForm open={form !== null} onOpenChange={() => setForm(null)} record={form?.record} />
-      {doomed && <ConfirmDelete kind="contacts" id={doomed.id} name={doomed.name} open onOpenChange={() => setDoomed(null)} />}
+      {doomed && (
+        <ConfirmDelete
+          kind="contacts"
+          id={doomed.id}
+          name={doomed.name}
+          open
+          onOpenChange={() => setDoomed(null)}
+        />
+      )}
     </>
   )
 }

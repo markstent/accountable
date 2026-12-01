@@ -11,7 +11,11 @@ export function ChartTip({ title, children }: { title: string; children: ReactNo
 }
 
 /** Axis tick text: JetBrains Mono 10px, muted. */
-export const TICK = { fontFamily: "'JetBrains Mono', monospace", fontSize: 10, fill: 'rgba(7,59,76,.65)' }
+export const TICK = {
+  fontFamily: "'JetBrains Mono', monospace",
+  fontSize: 10,
+  fill: 'rgba(7,59,76,.65)',
+}
 export const GRID = 'rgba(7,59,76,.08)'
 
 /** Round axis steps (1, 2, 2.5 or 5 times a power of ten), five to seven of them, from 0 to the first above the max, so the tallest point never touches the top. */

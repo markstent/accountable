@@ -11,7 +11,7 @@ const routes: [string, string][] = [
 // Record pages are titled with the record's own name.
 for (const kind of ['organizations', 'contacts', 'deals']) {
   test(`record route /${kind}/1 shows the record's name`, async ({ page, request }) => {
-    const { name } = await (await request.get(`/api/${kind}/1`)).json()
+    const { name } = (await (await request.get(`/api/${kind}/1`)).json()) as { name: string }
     await page.goto(`/${kind}/1`)
     await expect(page).toHaveTitle(`${name} - Accountable`)
     await expect(page.locator('h1')).toHaveText(name)
@@ -64,7 +64,10 @@ for (const width of [1440, 1024, 390]) {
 test('labels hide to icons below 900', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 800 })
   await page.goto('/')
-  const box = await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Deals' }).boundingBox()
+  const box = await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Deals' })
+    .boundingBox()
   expect(box!.width).toBeLessThanOrEqual(44)
 })
 

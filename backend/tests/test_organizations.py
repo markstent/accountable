@@ -16,10 +16,14 @@ def test_names_are_trimmed_and_required(client, api):
         assert client.post("/api/organizations", json=body).status_code == 422
     org = api.org("Y")
     for name in ("", "  ", None):
-        assert client.patch(f"/api/organizations/{org['id']}", json={"name": name}).status_code == 422
+        assert (
+            client.patch(f"/api/organizations/{org['id']}", json={"name": name}).status_code == 422
+        )
 
 
-@pytest.mark.parametrize("site", ["example.com", "www.example.com", "https://example.com/path", " example.com "])
+@pytest.mark.parametrize(
+    "site", ["example.com", "www.example.com", "https://example.com/path", " example.com "]
+)
 def test_website_accepts_web_addresses(api, site):
     assert api.org("A", website=site)["website"] == site.strip()
 
@@ -112,7 +116,10 @@ def test_patch_is_partial_and_stamps_updated_at(client, api, fixed_today):
     assert body["industry"] is None and body["notes"] == "hi"
     assert body["name"] == "A" and body["website"] == "a.com"
     assert body["updated_at"] > body["created_at"]
-    assert client.patch(f"/api/organizations/{org['id']}", json={"website": "bad site"}).status_code == 422
+    assert (
+        client.patch(f"/api/organizations/{org['id']}", json={"website": "bad site"}).status_code
+        == 422
+    )
 
 
 def test_missing_is_404(client):

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { toast } from 'sonner'
 import { ApiError, type Kind, type RecordOf } from '../lib/api'
 import { useCreate, useUpdate } from '../lib/queries'
-import type { Errors } from '../lib/validation'
+import { withoutError, type Errors } from '../lib/validation'
 
 /**
  * Radix only returns focus to a Trigger, and these dialogs open from buttons elsewhere.
@@ -129,7 +129,7 @@ export function useRecordSubmit<K extends Kind>(
     request.then(
       (saved) => {
         toast.success(`${label} saved`)
-        onSaved(saved as RecordOf[K])
+        onSaved(saved)
       },
       (err: Error) => {
         if (err instanceof ApiError && Object.keys(err.fieldErrors).length) fail(err.fieldErrors)
@@ -141,11 +141,7 @@ export function useRecordSubmit<K extends Kind>(
   // Editing a field clears its error.
   const clearError = (e: FormEvent<HTMLFormElement>) => {
     const id = (e.target as HTMLElement).id
-    setErrors((es) => {
-      if (!(id in es)) return es
-      const { [id]: _, ...rest } = es
-      return rest
-    })
+    setErrors((es) => (id in es ? withoutError(es, id) : es))
   }
 
   return { formRef, errors, saving: create.isPending || update.isPending, save, clearError }

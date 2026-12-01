@@ -3,10 +3,10 @@
 import time
 
 import pytest
+from bigdata import build
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from bigdata import build
 
 LIMIT = 0.5
 SORTS = {
@@ -80,4 +80,3 @@ def urls():
 @pytest.mark.parametrize("url", list(urls()))
 def test_fast(big, url):
     timed(big, url)
-

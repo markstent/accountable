@@ -53,7 +53,10 @@ export function dayHeading(iso: string, today: Date = new Date()): string {
 
 /** "northwind.example/path" from "https://www.northwind.example/path/" */
 export const websiteLabel = (url: string) =>
-  url.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '')
+  url
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/\/$/, '')
 
 /** The address to open: the website as typed, with https:// added when it has no scheme. */
 export const websiteHref = (url: string) => (/^https?:\/\//i.test(url) ? url : `https://${url}`)
@@ -68,5 +71,7 @@ export function range(page: number, pageSize: number, total: number): string {
   if (total === 0) return 'No results'
   const start = (page - 1) * pageSize + 1
   const end = Math.min(page * pageSize, total)
-  return start === end ? `${count(start)} of ${count(total)}` : `${count(start)}-${count(end)} of ${count(total)}`
+  return start === end
+    ? `${count(start)} of ${count(total)}`
+    : `${count(start)}-${count(end)} of ${count(total)}`
 }

@@ -58,8 +58,12 @@ class Api:
     def deal(self, name: str = "Deal", **kw) -> dict:
         return self.create("/api/deals", name=name, **kw)
 
-    def activity(self, kind: str, parent_id: int, description: str = "Hello", type: str = "note", **kw) -> dict:
-        return self.create(f"/api/{kind}/{parent_id}/activities", type=type, description=description, **kw)
+    def activity(
+        self, kind: str, parent_id: int, description: str = "Hello", type: str = "note", **kw
+    ) -> dict:
+        return self.create(
+            f"/api/{kind}/{parent_id}/activities", type=type, description=description, **kw
+        )
 
     def names(self, path: str) -> list[str]:
         r = self.c.get(path)

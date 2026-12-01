@@ -5,7 +5,14 @@ STAGES = ("new", "qualified", "proposal", "negotiation", "won", "lost")
 OPEN_STAGES = STAGES[:4]
 CLOSED_STAGES = STAGES[4:]
 STAGE_LABELS = {s: s.capitalize() for s in STAGES}
-USUAL_PROBABILITY = {"new": 10, "qualified": 25, "proposal": 50, "negotiation": 75, "won": 100, "lost": 0}
+USUAL_PROBABILITY = {
+    "new": 10,
+    "qualified": 25,
+    "proposal": 50,
+    "negotiation": 75,
+    "won": 100,
+    "lost": 0,
+}
 
 GAP = 1024.0
 
@@ -39,10 +46,8 @@ def apply_stage_change(current: Mapping, changes: Mapping) -> tuple[dict, tuple[
 
 
 def position_between(above: float | None, below: float | None) -> float:
-    if above is None and below is None:
-        return GAP
     if above is None:
-        return below - GAP
+        return GAP if below is None else below - GAP
     if below is None:
         return above + GAP
     return (above + below) / 2

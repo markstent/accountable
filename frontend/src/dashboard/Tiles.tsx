@@ -13,7 +13,10 @@ export function sparkPoints(values: number[]): [number, number][] {
   const max = Math.max(...values)
   const span = max - min
   const step = values.length > 1 ? (W - 2 * PAD) / (values.length - 1) : 0
-  return values.map((v, i) => [PAD + i * step, H - PAD - (span > 0 ? ((v - min) / span) * (H - 2 * PAD) : 0)])
+  return values.map((v, i) => [
+    PAD + i * step,
+    H - PAD - (span > 0 ? ((v - min) / span) * (H - 2 * PAD) : 0),
+  ])
 }
 
 function Spark({ values }: { values: number[] }) {
@@ -29,12 +32,27 @@ function Spark({ values }: { values: number[] }) {
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <circle cx={last[0].toFixed(1)} cy={last[1].toFixed(1)} r="3" style={{ fill: 'var(--primary)' }} />
+      <circle
+        cx={last[0].toFixed(1)}
+        cy={last[1].toFixed(1)}
+        r="3"
+        style={{ fill: 'var(--primary)' }}
+      />
     </svg>
   )
 }
 
-function Tile({ label, value, line, trend }: { label: string; value: string; line: ReactNode; trend: number[] }) {
+function Tile({
+  label,
+  value,
+  line,
+  trend,
+}: {
+  label: string
+  value: string
+  line: ReactNode
+  trend: number[]
+}) {
   return (
     <div className="panel tile">
       <div className="tile-label">{label}</div>

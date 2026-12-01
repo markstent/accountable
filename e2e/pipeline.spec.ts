@@ -2,6 +2,7 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
+import type { Deal, Page as Paged, Pipeline } from '../frontend/src/lib/api'
 import { test, expect } from './support/fixtures'
 import { startApp } from './support/app'
 import { createDeal, get, localDate, uniq } from './support/api'
@@ -23,25 +24,40 @@ const names = (col: Locator) => col.locator('a.card .dn').allTextContents()
 const shownNames = (col: Locator) =>
   col.locator('a.card').evaluateAll((cards) =>
     cards
-      .map((c) => ({ top: c.getBoundingClientRect().top, name: c.querySelector('.dn')!.textContent! }))
+      .map((c) => ({
+        top: c.getBoundingClientRect().top,
+        name: c.querySelector('.dn')!.textContent,
+      }))
       .sort((a, b) => a.top - b.top)
       .map((c) => c.name),
   )
-const pipeline = (request: APIRequestContext) => get(request, '/pipeline')
+const pipeline = (request: APIRequestContext) => get<Pipeline>(request, '/pipeline')
 const apiNames = async (request: APIRequestContext, stage: string) =>
-  (await pipeline(request)).columns.find((c: any) => c.stage === stage).deals.map((d: any) => d.name)
+  (await pipeline(request)).columns.find((c) => c.stage === stage)!.deals.map((d) => d.name)
+const pipelineColumns = async (request: APIRequestContext, api: string) =>
+  ((await (await request.get(`${api}/pipeline`)).json()) as Pipeline).columns
 const money = (n: number) => n * 100
 
 /** Lifts a card with the mouse (past the 5px drag threshold), moves to the point and drops. */
 const refetched = (page: Page) =>
-  page.waitForResponse((r) => new URL(r.url()).pathname === '/api/pipeline' && r.request().method() === 'GET')
+  page.waitForResponse(
+    (r) => new URL(r.url()).pathname === '/api/pipeline' && r.request().method() === 'GET',
+  )
 
 /** Waits until the browser has painted twice, so the last pointer move has reached the screen. */
 const painted = (page: Page) =>
-  page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))))
+  page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  )
 
 /** Returns the order of `watch`'s cards as shown on screen just before letting go, when given a column. */
-async function drag(page: Page, from: Locator, point: () => Promise<{ x: number; y: number }>, wait = true, watch?: Locator) {
+async function drag(
+  page: Page,
+  from: Locator,
+  point: () => Promise<{ x: number; y: number }>,
+  wait = true,
+  watch?: Locator,
+) {
   // A new drag can't start while the last drop is still animating into place, so wait for it to settle,
   // then hover(), which also waits until the card has stopped moving, and lift from its middle.
   await expect(page.locator('a.card.overlay')).toHaveCount(0)
@@ -80,7 +96,10 @@ const into = (col: Locator) => async () => {
   return { x: b.x + b.width / 2, y: b.y + Math.min(b.height / 2, 40) }
 }
 
-test('six columns in order with name, count, total and expected, and the open totals', async ({ page, request }) => {
+test('six columns in order with name, count, total and expected, and the open totals', async ({
+  page,
+  request,
+}) => {
   await page.goto('/pipeline')
   const api = await pipeline(request)
   await expect(page.locator('section.col')).toHaveCount(6)
@@ -95,16 +114,28 @@ test('six columns in order with name, count, total and expected, and the open to
     else {
       await expect(col.locator('.cn')).toContainText('90 days')
       await expect(col.locator('.ce')).toHaveText('Closed in the last 90 days')
-      await expect(col.getByRole('link', { name: 'View all in Deals' })).toHaveAttribute('href', `/deals?stage=${STAGES[i]}&sort=close_date&dir=desc`)
+      await expect(col.getByRole('link', { name: 'View all in Deals' })).toHaveAttribute(
+        'href',
+        `/deals?stage=${STAGES[i]}&sort=close_date&dir=desc`,
+      )
     }
   }
   await expect(page.locator('.stat').nth(0)).toHaveText(`Open pipeline${usd(api.open_total_cents)}`)
-  await expect(page.locator('.stat').nth(1)).toHaveText(`Expected revenue${usd(api.open_expected_cents)}`)
+  await expect(page.locator('.stat').nth(1)).toHaveText(
+    `Expected revenue${usd(api.open_expected_cents)}`,
+  )
 })
 
-test('dragging Proposal to Negotiation updates at once, then everywhere', async ({ page, request }) => {
+test('dragging Proposal to Negotiation updates at once, then everywhere', async ({
+  page,
+  request,
+}) => {
   const name = uniq('Drag Proposal')
-  const deal = await createDeal(request, name, { stage: 'proposal', value_cents: money(10000), close_date: localDate(30) })
+  const deal = await createDeal(request, name, {
+    stage: 'proposal',
+    value_cents: money(10000),
+    close_date: localDate(30),
+  })
   await page.goto('/pipeline')
   const before = await pipeline(request)
   const open = before.open_total_cents
@@ -121,8 +152,12 @@ test('dragging Proposal to Negotiation updates at once, then everywhere', async 
   await drag(page, card(page, name), above(card(page, neg.deals[0].name)), false)
   // Before the server answers: the card, both columns and the open totals have changed.
   await expect(column(page, 'negotiation').locator('a.card').first()).toContainText(name)
-  await expect(column(page, 'negotiation').locator('.cv')).toHaveText(usd(neg.total_cents + money(10000)))
-  await expect(column(page, 'proposal').locator('.cv')).toHaveText(usd(prop.total_cents - money(10000)))
+  await expect(column(page, 'negotiation').locator('.cv')).toHaveText(
+    usd(neg.total_cents + money(10000)),
+  )
+  await expect(column(page, 'proposal').locator('.cv')).toHaveText(
+    usd(prop.total_cents - money(10000)),
+  )
   await expect(column(page, 'negotiation').locator('.cc')).toHaveText(String(neg.count + 1))
   await expect(card(page, name).locator('.chip')).toHaveText('Negotiation')
   // Open pipeline is unchanged by a move between open columns; expected revenue rises by 10000 * (75% - 50%).
@@ -141,7 +176,10 @@ test('dragging Proposal to Negotiation updates at once, then everywhere', async 
   await expect(row).toContainText('75%')
 })
 
-test('holding a card over another column opens a gap there, and Escape puts it back', async ({ page, request }) => {
+test('holding a card over another column opens a gap there, and Escape puts it back', async ({
+  page,
+  request,
+}) => {
   const name = uniq('Hover Gap')
   await createDeal(request, name, { stage: 'proposal', value_cents: money(100) })
   await page.goto('/pipeline')
@@ -157,7 +195,9 @@ test('holding a card over another column opens a gap there, and Escape puts it b
   // Before the drop: the faded placeholder sits in Negotiation at the hovered place, and Proposal closed up.
   await expect.poll(async () => (await names(neg)).indexOf(name)).toBe(1)
   await expect(neg.locator('a.card.dragging')).toContainText(name)
-  await expect(column(page, 'proposal').locator('a.card:not(.overlay)').filter({ hasText: name })).toHaveCount(0)
+  await expect(
+    column(page, 'proposal').locator('a.card:not(.overlay)').filter({ hasText: name }),
+  ).toHaveCount(0)
   // Totals only change on drop.
   await expect(neg.locator('.cv')).toHaveText(usd(before.columns[3].total_cents))
   await expect(neg.locator('.cc')).toHaveText(String(before.columns[3].count))
@@ -168,7 +208,10 @@ test('holding a card over another column opens a gap there, and Escape puts it b
   expect((await pipeline(request)).columns[2].deals[0].name).toBe(name)
 })
 
-test('a card dropped in its own column stays where it was dropped, after a refresh too', async ({ page, request }) => {
+test('a card dropped in its own column stays where it was dropped, after a refresh too', async ({
+  page,
+  request,
+}) => {
   const [a, b, c, d] = ['A', 'B', 'C', 'D'].map((s) => uniq(`Order ${s}`))
   for (const n of [d, c, b, a]) await createDeal(request, n, { stage: 'lost' }) // top to bottom: a b c d, above whatever else is in Lost
   await page.goto('/pipeline')
@@ -179,7 +222,10 @@ test('a card dropped in its own column stays where it was dropped, after a refre
 
   // Aimed at the middle of b, the gap may open just before or just after it; wherever it showed is where d must land.
   const gap = ours(await drag(page, card(page, d), onto(card(page, b)), true, col))
-  expect([[a, d, b, c], [a, b, d, c]]).toContainEqual(gap)
+  expect([
+    [a, d, b, c],
+    [a, b, d, c],
+  ]).toContainEqual(gap)
   await expect.poll(order).toEqual(gap)
   await expect.poll(() => apiNames(request, 'lost').then(ours)).toEqual(gap)
 
@@ -200,7 +246,11 @@ test('a card dropped in its own column stays where it was dropped, after a refre
 
 test('dragging to Won sets today as the close date and 100%', async ({ page, request }) => {
   const name = uniq('Drag Won')
-  const deal = await createDeal(request, name, { stage: 'negotiation', value_cents: money(1000), close_date: localDate(20) })
+  const deal = await createDeal(request, name, {
+    stage: 'negotiation',
+    value_cents: money(1000),
+    close_date: localDate(20),
+  })
   await page.goto('/pipeline')
   await drag(page, card(page, name), into(column(page, 'won')))
   await expect(column(page, 'won').locator('a.card').filter({ hasText: name })).toBeVisible()
@@ -230,12 +280,19 @@ test('a card can be moved with the keyboard alone', async ({ page, request }) =>
   await said(`${name} moved to Qualified, position 2`)
   await expect(column(page, 'qualified').locator('a.card').filter({ hasText: name })).toBeVisible()
   await expect(card(page, name)).toBeFocused()
-  await expect.poll(async () => (await get(request, `/deals?q=${encodeURIComponent(name)}`)).items[0].stage).toBe('qualified')
+  await expect
+    .poll(
+      async () =>
+        (await get<Paged<Deal>>(request, `/deals?q=${encodeURIComponent(name)}`)).items[0].stage,
+    )
+    .toBe('qualified')
   await page.reload()
   await expect(column(page, 'qualified').locator('a.card').filter({ hasText: name })).toBeVisible()
 })
 
-test('the plus on Qualified opens Add deal with Qualified set, and the new card goes on top', async ({ page }) => {
+test('the plus on Qualified opens Add deal with Qualified set, and the new card goes on top', async ({
+  page,
+}) => {
   const name = uniq('Plus Deal')
   await page.goto('/pipeline')
   await page.getByRole('button', { name: 'Add deal to Qualified' }).click()
@@ -268,26 +325,42 @@ test.describe('with the backend refusing the move', () => {
     const before = await pipeline(request)
     await page.route('**/api/deals/*/move', (r) => r.abort())
     await drag(page, card(page, name), above(card(page, before.columns[3].deals[0].name)))
-    await expect(page.getByText("The move wasn't saved. Check that Accountable is still running.")).toBeVisible()
+    await expect(
+      page.getByText("The move wasn't saved. Check that Accountable is still running."),
+    ).toBeVisible()
     await expect(column(page, 'proposal').locator('a.card').first()).toContainText(name)
-    await expect(column(page, 'negotiation').locator('a.card').filter({ hasText: name })).toHaveCount(0)
-    await expect(column(page, 'negotiation').locator('.cv')).toHaveText(usd(before.columns[3].total_cents))
-    await expect(page.locator('.stat').nth(0)).toHaveText(`Open pipeline${usd(before.open_total_cents)}`)
+    await expect(
+      column(page, 'negotiation').locator('a.card').filter({ hasText: name }),
+    ).toHaveCount(0)
+    await expect(column(page, 'negotiation').locator('.cv')).toHaveText(
+      usd(before.columns[3].total_cents),
+    )
+    await expect(page.locator('.stat').nth(0)).toHaveText(
+      `Open pipeline${usd(before.open_total_cents)}`,
+    )
     expect((await apiNames(request, 'proposal'))[0]).toBe(name)
   })
 })
 
 test('the page never scrolls sideways, and the board does below 1280', async ({ page }) => {
-  for (const [width, height] of [[1440, 900], [1024, 800], [390, 800]]) {
+  for (const [width, height] of [
+    [1440, 900],
+    [1024, 800],
+    [390, 800],
+  ]) {
     await page.setViewportSize({ width, height })
     await page.goto('/pipeline')
     await expect(page.locator('section.col')).toHaveCount(6)
-    const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    )
     expect(wide, `page scrolls sideways at ${width}`).toBe(false)
     const board = await page.locator('.board').evaluate((b) => b.scrollWidth > b.clientWidth)
     expect(board, `board scroll at ${width}`).toBe(width < 1280)
     // The scroll area ends at the page gutter (24px below 900, 32px from there), not at the screen edge.
-    const right = await page.locator('.board').evaluate((b) => document.documentElement.clientWidth - b.getBoundingClientRect().right)
+    const right = await page
+      .locator('.board')
+      .evaluate((b) => document.documentElement.clientWidth - b.getBoundingClientRect().right)
     expect(right, `board right edge at ${width}`).toBe(width < 900 ? 24 : 32)
   }
 })
@@ -311,14 +384,19 @@ test.describe('a long column, on its own app copy', () => {
     const post = async (data: object) => {
       const r = await request.post(`${api}/deals`, { data })
       expect(r.status()).toBe(201)
-      return r.json()
+      return (await r.json()) as Deal
     }
-    for (let i = 1; i <= 120; i++) await post({ name: `Long ${String(i).padStart(3, '0')}`, stage: 'qualified', value_cents: 10000 })
+    for (let i = 1; i <= 120; i++)
+      await post({
+        name: `Long ${String(i).padStart(3, '0')}`,
+        stage: 'qualified',
+        value_cents: 10000,
+      })
     const mover = await post({ name: 'Long Mover', stage: 'new', value_cents: 20000 })
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(`${app.url}/pipeline`)
     const col = column(page, 'qualified')
-    const total = (await (await request.get(`${api}/pipeline`)).json()).columns[1].deals.length
+    const total = (await pipelineColumns(request, api))[1].deals.length
     await expect(col.locator('a.card')).toHaveCount(total)
 
     // Lift the card, scroll the page down to the middle of the long column, drop it just above "Long 060".
@@ -340,10 +418,12 @@ test.describe('a long column, on its own app copy', () => {
     const dom = await names(col)
     expect(Math.abs(dom.indexOf('Long Mover') - dom.indexOf('Long 060'))).toBeLessThanOrEqual(2)
     expect(dom.indexOf('Long Mover')).toBeGreaterThan(50)
-    await expect.poll(async () => (await (await request.get(`${api}/pipeline`)).json()).columns[1].deals.map((d: any) => d.name)).toEqual(dom)
-    const final = (await (await request.get(`${api}/pipeline`)).json()).columns[1]
+    await expect
+      .poll(async () => (await pipelineColumns(request, api))[1].deals.map((d) => d.name))
+      .toEqual(dom)
+    const final = (await pipelineColumns(request, api))[1]
     expect(final.deals.length).toBe(total + 1)
-    expect(final.deals.find((d: any) => d.id === mover.id).stage).toBe('qualified')
+    expect(final.deals.find((d) => d.id === mover.id)!.stage).toBe('qualified')
     await expect(col.locator('a.card')).toHaveCount(final.count)
     await expect(col.locator('.cc')).toHaveText(String(final.count))
     await expect(col.locator('.cv')).toHaveText(usd(final.total_cents))

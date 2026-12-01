@@ -41,7 +41,12 @@ export function DealPage() {
             )}
           </Fact>
           <Fact label="Organization">
-            <RecordLink kind="organizations" id={d.organization_id} name={d.organization_name} none="No organization" />
+            <RecordLink
+              kind="organizations"
+              id={d.organization_id}
+              name={d.organization_name}
+              none="No organization"
+            />
           </Fact>
           <Fact label="Main contact">
             <RecordLink kind="contacts" id={d.contact_id} name={d.contact_name} none="No contact" />

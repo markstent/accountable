@@ -47,7 +47,9 @@ def test_organization_name_and_unlinking(client, api):
 
 def test_search_covers_all_listed_text(api):
     org = api.org("Globex")
-    api.contact("Ann", email="ann@x.com", phone="555-1234", job_title="CFO", organization_id=org["id"])
+    api.contact(
+        "Ann", email="ann@x.com", phone="555-1234", job_title="CFO", organization_id=org["id"]
+    )
     api.contact("Bob")
     for q in ("ANN", "x.com", "555-12", "cf", "glob"):
         assert api.names(f"/api/contacts?q={q}") == ["Ann"], q
@@ -57,7 +59,14 @@ def test_search_covers_all_listed_text(api):
 
 def test_every_sort_both_ways_with_nulls_last(api):
     org_a, org_b = api.org("Aorg"), api.org("Borg")
-    api.contact("A", email="z@z.com", phone="1", job_title="Boss", organization_id=org_b["id"], status="customer")
+    api.contact(
+        "A",
+        email="z@z.com",
+        phone="1",
+        job_title="Boss",
+        organization_id=org_b["id"],
+        status="customer",
+    )
     api.contact("B", email="a@a.com", organization_id=org_a["id"], status="lead")
     api.contact("C", job_title="Aide", phone="2", status="qualified")
     expected = {

@@ -70,7 +70,11 @@ export async function startApp(opts: {
   const api = spawn(
     'uv',
     ['run', 'uvicorn', 'app.main:create_app', '--factory', '--port', String(opts.apiPort)],
-    { cwd: root, env: { ...process.env, ACCOUNTABLE_DB: opts.db }, stdio: ['ignore', 'ignore', 'pipe'] },
+    {
+      cwd: root,
+      env: { ...process.env, ACCOUNTABLE_DB: opts.db },
+      stdio: ['ignore', 'ignore', 'pipe'],
+    },
   )
   const web = spawn(
     process.execPath,

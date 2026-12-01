@@ -7,14 +7,23 @@ import { useReturnFocus } from './RecordDialog'
 const noun = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /** The question and what happens to linked records (the spec's delete rule). */
-export function deleteMessage<K extends Kind>(kind: K, name: string, impact: ImpactOf[K]): { title: string; text: string } {
+export function deleteMessage<K extends Kind>(
+  kind: K,
+  name: string,
+  impact: ImpactOf[K],
+): { title: string; text: string } {
   const title = `Delete ${name}?`
   if (kind === 'organizations') {
     const { contacts, deals } = impact as OrganizationImpact
-    const parts = [contacts && noun(contacts, 'contact', 'contacts'), deals && noun(deals, 'deal', 'deals')].filter(Boolean)
+    const parts = [
+      contacts && noun(contacts, 'contact', 'contacts'),
+      deals && noun(deals, 'deal', 'deals'),
+    ].filter(Boolean)
     return {
       title,
-      text: parts.length ? `Its ${parts.join(' and ')} will stay, with no organization.` : 'It has no contacts or deals.',
+      text: parts.length
+        ? `Its ${parts.join(' and ')} will stay, with no organization.`
+        : 'It has no contacts or deals.',
     }
   }
   if (kind === 'contacts') {
@@ -52,7 +61,9 @@ function ConfirmDialog({ kind, id, name, onOpenChange, onDeleted }: Omit<Props, 
   const impact = useDeleteImpact(kind, id)
   const del = useDelete(kind)
   const returnFocus = useReturnFocus()
-  const message = impact.data ? deleteMessage(kind, name, impact.data) : { title: `Delete ${name}?`, text: '' }
+  const message = impact.data
+    ? deleteMessage(kind, name, impact.data)
+    : { title: `Delete ${name}?`, text: '' }
   const text = impact.isError
     ? 'Could not check what this affects. Anything linked to it may change.'
     : impact.data
@@ -82,7 +93,12 @@ function ConfirmDialog({ kind, id, name, onOpenChange, onDeleted }: Omit<Props, 
           </div>
           <div className="dlg-foot">
             <AlertDialog.Cancel className="btn sec">Cancel</AlertDialog.Cancel>
-            <button type="button" className="btn danger" disabled={(!impact.data && !impact.isError) || del.isPending} onClick={confirm}>
+            <button
+              type="button"
+              className="btn danger"
+              disabled={(!impact.data && !impact.isError) || del.isPending}
+              onClick={confirm}
+            >
               {del.isPending ? 'Deleting...' : 'Delete'}
             </button>
           </div>
