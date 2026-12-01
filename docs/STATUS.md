@@ -182,3 +182,9 @@ Phases 1 to 8 are built, including the hands-on walk-through in Chrome, and ever
   4. The scroll listener uses capture, so it hears scrolls from any box on the page.
   5. The comment now gives the real reasons: 290 is where twelve months fit beside the 48px axis, and 320 follows mockup B.
   `npm test` passed three times in a row with no retries or flaky tests (Vitest 58, pytest 281, Playwright 88).
+- 2026-12-01: Reorganized the docs for future changes; no code changed.
+  `docs/intent.md` and `docs/plan.md` moved to `docs/changes/mvp/`, and each later change gets its own `docs/changes/<branch name>/` with an `intent.md` and a `plan.md`.
+  `docs/spec.md` now describes the whole product as built, with the problem statement, users and constraints from the MVP intent, the dashboard's real layout (revenue chart beside the funnel, then won and lost, follow-ups and recent activity), the API's filters, and the review fixes, and it no longer defers to the intent.
+  `AGENTS.md` says to read `docs/spec.md` first and only the current branch's change folder, and to update the spec when a change is done.
+  `docs/REVIEW.md` has a new pass that flags code `docs/spec.md` doesn't describe, and points the plan check at the change's folder.
+- 2026-12-01: `AGENTS.md` now points to `docs/STANDARDS.md` for the coding standards, and `docs/REVIEW.md` has a pass that checks each change against them.

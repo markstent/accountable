@@ -10,11 +10,15 @@ Make a separate pass over every change for each of these:
 
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
 
-- **Matches [spec.md](http://spec.md) and [plan.md](http://plan.md):** the change does what those documents say, with nothing missing and nothing extra.
+- **Matches `docs/spec.md` and the change's `plan.md`:** the change does what those documents say, with nothing missing and nothing extra. The plan is in `docs/changes/<branch name>/plan.md`.
+
+- **Standards:** the change follows the coding standards in `docs/STANDARDS.md`.
+
+- **Described by the spec:** flag any code that `docs/spec.md` doesn't describe, so the spec stays a full picture of the product.
 
 ## Important
 
-An Important finding must be fixed before the change merges. A finding is Important if the change breaks behavior that should work, leaks data or breaks a rule in [AGENTS.md](http://AGENTS.md).
+An Important finding must be fixed before the change merges. A finding is Important if the change breaks behavior that should work, leaks data or breaks a rule in `AGENTS.md`.
 
 ## Nits
 
