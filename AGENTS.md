@@ -32,3 +32,9 @@ When a change is done, update `docs/spec.md` so it describes the product with th
 - `npm run check:quick` runs the same checks without the end-to-end tests, for fast feedback while working.
 - `npm run format` fixes the formatting with Prettier and ruff format.
 - gitleaks is not an npm package; install it with `brew install gitleaks` or from its GitHub releases.
+
+## Hooks
+
+- `lefthook.yml` holds a pre-commit hook, installed by `npm install`: it formats the staged files, then runs ESLint, ruff check, tsc, ty and gitleaks on what is staged, without the tests.
+- `.claude/settings.json` runs `npm run check:quick` when Claude Code finishes a turn and sends any failure back to fix; it blocks the stop once, then lets it through.
+- It also blocks any edit to `.env`, by file tools or by shell commands that write to it. Ask the user to change `.env` instead.
