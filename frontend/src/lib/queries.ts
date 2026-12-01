@@ -28,6 +28,7 @@ export type ListParams = {
   page?: number
   page_size?: number
   status?: string
+  stage?: string
   organization_id?: number
   contact_id?: number
 }

@@ -40,7 +40,7 @@ def funnel(conn: Connection, since: datetime) -> list[dict]:
         .group_by(activities.c.deal_id)
         .subquery()
     )
-    current = case((deals.c.stage == "won", LAST_OPEN), else_=stage_index(deals.c.stage))
+    current = case((deals.c.stage == "won", LAST_OPEN), (deals.c.stage == "lost", 0), else_=stage_index(deals.c.stage))
     reached = func.max(
         current, func.coalesce(history.c.from_idx, -1), func.coalesce(history.c.to_idx, -1)
     ).label("reached")

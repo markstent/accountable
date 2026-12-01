@@ -52,6 +52,11 @@ export function Contacts() {
   const [doomed, setDoomed] = useState<Contact | null>(null)
   const add = () => setForm({})
 
+  const clearFilters = () => {
+    const params = new URLSearchParams(sp)
+    for (const key of ['q', 'status', 'page']) params.delete(key)
+    setSp(params)
+  }
   const setStatus = (next: Status | 'all') => {
     const params = new URLSearchParams(sp)
     if (next === 'all') params.delete('status')
@@ -87,27 +92,20 @@ export function Contacts() {
         onEdit={(record) => setForm({ record })}
         onDelete={setDoomed}
         toolbar={<Segmented label="Status" value={status ?? 'all'} options={options} onChange={setStatus} />}
+        filtered={!!status}
         emptyState={
-          status ? (
-            <EmptyState
-              icon={Users}
-              title={`No ${STATUS_LABELS[status].toLowerCase()} contacts`}
-              action={<button type="button" className="btn sec" onClick={() => setStatus('all')}>Show all contacts</button>}
-            />
-          ) : (
-            <EmptyState
-              icon={Users}
-              title="No contacts yet"
-              text="Add the people you sell to."
-              action={<button type="button" className="btn" onClick={add}>Add contact</button>}
-            />
-          )
+          <EmptyState
+            icon={Users}
+            title="No contacts yet"
+            text="Add the people you sell to."
+            action={<button type="button" className="btn" onClick={add}>Add contact</button>}
+          />
         }
         noResults={
           <EmptyState
             icon={Users}
-            title={`No contacts match "${t.q}"`}
-            action={<button type="button" className="btn sec" onClick={() => t.set({ q: '', page: 1 })}>Clear search</button>}
+            title={t.q ? `No contacts match "${t.q}"` : 'No contacts match this filter'}
+            action={<button type="button" className="btn sec" onClick={clearFilters}>{status ? 'Clear filters' : 'Clear search'}</button>}
           />
         }
       />

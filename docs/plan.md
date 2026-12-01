@@ -69,7 +69,7 @@ Everything is new except `docs/STATUS.md`, which is updated at the end of each p
 | `frontend/src/pages/Dashboard.tsx` and `frontend/src/dashboard/*.tsx` | Figure tiles with trend lines, revenue line chart, won and lost bar chart, stepped funnel, follow-ups with Undo, recent activity |
 | `frontend/src/pages/Organizations.tsx`, `Contacts.tsx`, `Deals.tsx` | The three tables |
 | `frontend/src/pages/OrganizationPage.tsx`, `ContactPage.tsx`, `DealPage.tsx` | The three record pages |
-| `frontend/src/pages/Pipeline.tsx` and `frontend/src/pipeline/Board.tsx`, `Column.tsx`, `Card.tsx` | The board, with columns drawn lazily past about 100 cards |
+| `frontend/src/pages/Pipeline.tsx` and `frontend/src/pipeline/Board.tsx`, `Column.tsx`, `Card.tsx` | The board: a long column draws 200 cards at a time, more as the page scrolls down and fewer again when it scrolls back up, and skips painting off-screen cards past about 100 |
 | `frontend/src/**/*.test.ts(x)` | The Vitest files listed under Proof |
 
 ### End to end (`e2e/`)
@@ -145,7 +145,7 @@ Nothing in a later phase starts until the earlier phase's proof passes.
 
 ### Phase 5: tables and record pages
 
-- Organizations, Contacts (with the status filter) and Deals tables, with add, edit and delete.
+- Organizations, Contacts (with the status filter) and Deals (with the stage filter) tables, with add, edit and delete; filters live in the address, and a search or filter with no match shows a "no match" state with a button that clears them.
 - The three record pages with their linked lists and Add buttons.
 - `Timeline` and `LogActivityForm` on contacts and deals, with edit, delete and done.
 - Proof: the table, record page, timeline and persistence end-to-end tests.
@@ -154,7 +154,7 @@ Nothing in a later phase starts until the earlier phase's proof passes.
   - Clicking a heading sorts it with an arrow, and refreshing or pressing Back keeps the search, sort and page.
   - Adding a deal with only a name works, shows "Deal saved" and the new row; editing and deleting work from each row.
   - Deleting Northwind Logistics says "Its 4 contacts and 3 deals will stay, with no organization" (or whatever its real counts are), and afterwards they're still listed.
-  - The status filter shows All, Lead, Qualified and Customer with counts, and late deals show their close date in Raspberry with "Late".
+  - The status filter shows All, Lead, Qualified and Customer with counts, the stage filter shows All and each stage, and late deals show their close date in Raspberry with "Late".
   - Opening a contact shows its organization, its deals and its timeline; logging a call with a follow-up date puts it at the top of the timeline, and the same call shows on the organization's page.
   - Every change is still there after a refresh, and after stopping and restarting `npm run dev`.
 
@@ -162,13 +162,14 @@ Nothing in a later phase starts until the earlier phase's proof passes.
 
 - The board, columns, cards, totals above the board and in each column.
 - Drag with dnd-kit between and within columns, keyboard dragging, instant update through `board.ts`, roll back and toast on failure.
-- "+" on each column, Won and Lost limited to the last 90 days, lazy columns past about 100 cards.
+- "+" on each column, Won and Lost limited to the last 90 days with a link to that stage in Deals, and long columns drawn 200 cards at a time.
 - Proof: the board unit tests and the pipeline end-to-end tests.
 - Done looks like:
   - The Pipeline page shows six columns in stage order, each with its stage color, count, total value and expected revenue, and the open totals above the board, all matching mockup B.
   - Dragging a Proposal card to Negotiation moves it at once, every total changes at once, and the deal's page shows 75% and "Moved from Proposal to Negotiation".
   - Dropping a card between two others in its own column keeps it there after a refresh.
   - Dragging to Won sets today's close date, and the Deals table shows the new stage and 100%.
+  - "View all in Deals" on the Won column opens Deals filtered to Won.
   - With the backend stopped, a drag springs back and a toast says the move wasn't saved.
   - The "+" on the Qualified column opens Add deal with Qualified already set, and the new card appears at the top of that column.
   - Late cards show a Raspberry "Late" label, and a card can be moved with the keyboard alone.
@@ -206,10 +207,10 @@ Nothing in a later phase starts until the earlier phase's proof passes.
 
 | Risk | What we do about it |
 |------|---------------------|
-| **Dragging with lazy columns.** dnd-kit needs the cards it drops between to exist, and a lazily drawn column only draws the cards on screen. | The move sends the ids of the cards above and below from the data, not the screen. Lazy drawing only starts past about 100 cards. A test drags into a long column. |
+| **Dragging with lazy columns.** dnd-kit needs the cards it drops between to exist, and a lazily drawn column only draws the cards on screen. | The move sends the ids of the cards above and below from the data, not the screen. A column draws 200 cards at a time, a held card always stays drawn, and a keyboard drag keeps two cards drawn past the one it is over. Tests drag by mouse and by keyboard past the first 200 cards. |
 | **Card order drifting.** Halving positions over and over runs out of precision. | The backend renumbers a column, in order, when the gap gets too small. A test makes 60 drops in the same gap. |
 | **Totals on the board and the server disagreeing.** The board updates before the server answers. | `board.ts` uses the same rules as the backend (stage probability, open or closed), and the board refetches after each save. A unit test checks the totals, and an end-to-end test checks them again after a refresh. |
-| **What the funnel counts.** "Value that reached each stage" needs a stage history, and a deal can start at a later stage or never move. | A deal counts at every stage up to the furthest open stage it reached, taken from its stage history and its current stage. Won counts at every stage, and Lost counts up to the stage it left from. The seed writes a believable history for every moved deal. A test builds deals with known histories and checks every bar. |
+| **What the funnel counts.** "Value that reached each stage" needs a stage history, and a deal can start at a later stage or never move. | A deal counts at every stage up to the furthest open stage it reached, taken from its stage history and its current stage. Won counts at every stage, Lost counts up to the stage it left from, and a deal created as Lost counts at New. The seed writes a believable history for every moved deal. A test builds deals with known histories and checks every bar. |
 | **Dates and "today".** Close dates, late deals, overdue follow-ups and revenue by month all depend on the local date. | One `today()` in `rules.py`, which tests replace. Dates are stored as `YYYY-MM-DD` text. Tests cover month ends, the start of the year and a follow-up due today. |
 | **Restarting the app in a test.** The intent asks for changes to survive a restart, and a shared test copy can't be stopped mid-run. | `e2e/support/app.ts` starts a separate copy on its own ports and database, so the restart and reset tests can stop and start it. |
 | **Tests touching real data.** A test that writes to `backend/data/accountable.db` would wipe the user's work. | Every test sets `ACCOUNTABLE_DB` to its own file, and the test setup refuses to run against the default path. |
@@ -230,8 +231,8 @@ Each suite uses its own database, so running tests never changes the user's data
 |------|----------------|
 | `test_health.py` | The app starts and `/api/health` answers |
 | `test_migrations.py` | A new database gets every table, check and index; foreign keys and WAL are on |
-| `test_rules.py` | Late deals (open and past close date, never without a date, never Won or Lost); usual probabilities; a stage change sets the new probability, unless the same save sets one by hand; a hand-set probability stays until the stage changes; entering Won or Lost sets the close date to today; leaving Won or Lost keeps the close date and resets the probability; positions halfway between neighbours; renumbering keeps the order |
-| `test_organizations.py`, `test_contacts.py`, `test_deals.py` | Create with only a name; names trimmed and required; website and email checked; search ignores case and matches inside the text; every column sorts both ways; paging and totals; the contact status filter and its counts; contacts without an organization and deals without an organization or contact |
+| `test_rules.py` | Late deals (open and past close date, never without a date, never Won or Lost); usual probabilities; a stage change sets the new probability, unless the same save sets one by hand; a hand-set probability stays until the stage changes; entering Won or Lost sets the close date to today, unless the same save changes it to today or earlier; leaving Won or Lost keeps the close date and resets the probability; positions halfway between neighbours; renumbering keeps the order |
+| `test_organizations.py`, `test_contacts.py`, `test_deals.py` | Create with only a name; names trimmed and required; website and email checked; search ignores case and matches inside the text; every column sorts both ways; paging and totals; the contact status filter and its counts, which respect the organization filter; the deal stage filter; contacts without an organization and deals without an organization or contact |
 | `test_delete.py` | Deleting an organization keeps its contacts and deals with no organization; deleting a contact keeps its deals with no main contact and deletes its activities; deleting a deal deletes its activities; delete-impact gives the right counts |
 | `test_activities.py` | Exactly one of contact and deal is set; log, edit, mark done and not done, delete; stage changes can't be edited or deleted alone |
 | `test_timeline.py` | Newest first; a deal's activities and stage changes; a contact's own plus its deals'; an organization's from its contacts and deals; a deal that changes main contact moves its history; paging with "Show more" |
@@ -259,14 +260,14 @@ Every test uses the console fixture, so any console error fails it.
 | `smoke.spec.ts` | 1 | The app opens on the dashboard with sample data, and every route opens directly, survives a refresh and has the right title |
 | `organizations.spec.ts` | 2, 3 | Add, search, sort, page, edit and delete an organization; the delete dialog names what stays; its page lists its contacts and deals and adds one with the organization filled in |
 | `contacts.spec.ts` | 2, 3 | The same for contacts, at each status; the status filter and counts; a contact saved without an organization |
-| `deals.spec.ts` | 2, 3, 4 | The same for deals; a deal saved without an organization or contact; a late deal shows "Late" in the table; changing stage in the form sets the probability, and a hand-set probability is kept |
+| `deals.spec.ts` | 2, 3, 4 | The same for deals; the stage filter, kept after a refresh, and "View all in Deals" from Won; a deal saved without an organization or contact; a late deal shows "Late" in the table; changing stage in the form sets the probability, and a hand-set probability is kept |
 | `persistence.spec.ts` | 2 | Changes of each kind are still there after a refresh, and after the app is stopped and started again |
 | `seed.spec.ts` | 2 | `npm run seed -- --yes` against a separate copy brings back the sample data and removes a change |
 | `timeline.spec.ts` | 5 | Log a note, call and email with a follow-up on a contact and a deal; newest first; a deal's activity shows on its main contact's and organization's timelines; a stage change entry appears; edit, delete and mark done |
 | `pipeline.spec.ts` | 4 | Drag a card to another column and the stage, probability, every total and the deals list change; drop it higher and lower in its own column and it stays after a refresh; drag with the keyboard; add a deal from a column's "+"; late cards show "Late"; a failed save puts the card back |
 | `dashboard.spec.ts` | 5, 6, 8 | Every figure matches the API; marking a deal won adds to this month's revenue won; a new follow-up shows as upcoming, an old one as overdue; marking one done removes it and Undo brings it back; the line chart, bar chart and funnel are drawn with tooltips |
 | `responsive.spec.ts` | 8 | Every route at 360, 390, 768, 1024, 1440 and 2560 pixels: no sideways page scroll, the top bar switches to icons and then a menu, the board and tables scroll inside their panels |
-| `perf.spec.ts` | 7 | With 5,000 of each record in a separate copy, every screen loads, searches and sorts in under a second in the browser |
+| `perf.spec.ts` | 7 | With 5,000 of each record in a separate copy, every screen loads, searches and sorts in under a second in the browser; a long column draws at most 200 cards, lets them go again when the page scrolls back up, and takes a drop past the first 200 by mouse and by keyboard |
 
 ### By hand
 

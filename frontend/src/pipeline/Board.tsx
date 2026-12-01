@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { format } from 'date-fns'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
@@ -34,12 +34,29 @@ const containerOf = (layout: Layout, id: UniqueIdentifier) =>
     ? (id as Stage)
     : (Object.keys(layout) as Stage[]).find((s) => layout[s].some((d) => d.id === id))
 
+// dnd-kit registers every card as a drop target, and that costs more than twice as much for every doubling
+// of cards. So a column draws its first cards, and a sentinel under it draws 200 more when it scrolls near.
+const WINDOW = 200
+
 export function Board() {
   const { data: board, isError } = usePipeline()
   const qc = useQueryClient()
   const move = useMoveDeal()
   const [activeId, setActiveId] = useState<number | null>(null)
   const [layout, setLayout] = useState<Layout | null>(null)
+  // How many cards each column draws: grows with the page for that column alone, or past where the keyboard is.
+  const [limits, setLimits] = useState<Partial<Record<Stage, number>>>({})
+  const [reach, setReach] = useState<Partial<Record<Stage, number>>>({})
+  // After a drop, focus goes to the card's link once it is drawn in its new column (it is remounted there).
+  const refocus = useRef<{ id: number; stage: Stage } | null>(null)
+  useEffect(() => {
+    const want = refocus.current
+    const link = want && document.querySelector<HTMLElement>(`[data-stage="${want.stage}"] a.card[href="/deals/${want.id}"]`)
+    if (link) {
+      refocus.current = null
+      link.focus()
+    }
+  })
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, {
@@ -84,12 +101,18 @@ export function Board() {
     if (!over) return
     const from = containerOf(current, active.id)
     const to = containerOf(current, over.id)
+    // The keyboard can only step to cards that are drawn, so keep two more drawn below the one it is over.
+    if (to) {
+      const need = current[to].findIndex((d) => d.id === over.id) + 2
+      setReach((r) => ((r[to] ?? 0) >= need ? r : { ...r, [to]: need }))
+    }
     if (!from || !to || from === to) return
     const moving = current[from].find((d) => d.id === active.id)!
     const rest = current[to].filter((d) => d.id !== active.id)
     const hovered = rest.findIndex((d) => d.id === over.id)
     const top = active.rect.current.translated?.top ?? 0
-    const index = hovered < 0 ? rest.length : hovered + (top > over.rect.top + over.rect.height / 2 ? 1 : 0)
+    // Over the column itself, not a card: the top, as the spec says for a drop not aimed at a place.
+    const index = hovered < 0 ? 0 : hovered + (top > over.rect.top + over.rect.height / 2 ? 1 : 0)
     setLayout({
       ...current,
       [from]: current[from].filter((d) => d.id !== active.id),
@@ -100,13 +123,17 @@ export function Board() {
   const onDragEnd = async ({ active, over }: DragEndEvent) => {
     setActiveId(null)
     setLayout(null)
+    setReach({})
     const id = active.id as number
     const stage = containerOf(current, id)
     if (!over || !stage) return
+    refocus.current = { id, stage }
     const column = current[stage]
     const overAt = column.findIndex((d) => d.id === over.id)
     // Dropped on a card of this column: take its slot. Dropped on the column itself: stay put.
     const index = overAt < 0 ? column.findIndex((d) => d.id === id) : overAt
+    // The dropped card stays drawn, so focus can go back to it.
+    setLimits((l) => ((l[stage] ?? WINDOW) > index ? l : { ...l, [stage]: index + 1 }))
     const was = board.columns.find((c) => c.deals.some((d) => d.id === id))!
     if (was.stage === stage && was.deals.findIndex((d) => d.id === id) === index) return
     const next = moveCard(board, id, stage, index, format(new Date(), 'yyyy-MM-dd'))
@@ -116,6 +143,7 @@ export function Board() {
       { id, stage, above_id: next.aboveId, below_id: next.belowId },
       {
         onError: () => {
+          refocus.current = null
           qc.setQueryData(['pipeline'], board)
           toast.error("The move wasn't saved. Check that Accountable is still running.")
         },
@@ -125,9 +153,16 @@ export function Board() {
   const onDragCancel = () => {
     setActiveId(null)
     setLayout(null)
+    setReach({})
   }
 
-  const shown = board.columns.map((c) => (layout ? { ...c, deals: layout[c.stage] } : c))
+  // A held card always stays drawn, wherever it is in the column.
+  const shown = board.columns.map((c) => {
+    const deals = layout ? layout[c.stage] : c.deals
+    const held = activeId === null ? -1 : deals.findIndex((d) => d.id === activeId)
+    const drawn = Math.max(limits[c.stage] ?? WINDOW, held + 1, reach[c.stage] ?? 0)
+    return { ...c, deals: deals.slice(0, drawn), more: deals.length > drawn }
+  })
   const active = activeId === null ? null : all.find((d) => d.id === activeId)
   return (
     <DndContext
@@ -142,8 +177,20 @@ export function Board() {
       onDragCancel={onDragCancel}
     >
       <div className="board">
-        {shown.map((c) => (
-          <Column key={c.stage} column={c} openTotal={board.open_total_cents} />
+        {shown.map(({ more, ...c }) => (
+          <Column
+            key={c.stage}
+            column={c}
+            more={more}
+            step={WINDOW}
+            onNearEnd={() => setLimits((l) => ({ ...l, [c.stage]: c.deals.length + WINDOW }))}
+            onFarBelow={(keep) => {
+              if (activeId !== null) return
+              const next = Math.max(WINDOW, Math.ceil(keep / WINDOW) * WINDOW)
+              setLimits((l) => ((l[c.stage] ?? WINDOW) > next ? { ...l, [c.stage]: next } : l))
+            }}
+            openTotal={board.open_total_cents}
+          />
         ))}
       </div>
       <DragOverlay>{active && <CardView deal={active} overlay />}</DragOverlay>

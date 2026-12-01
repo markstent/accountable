@@ -58,6 +58,8 @@ def list_contacts(
     cond = search_clause(SEARCH, params.q)
     if cond is not None:
         counts_stmt = counts_stmt.where(cond)
+    if organization_id is not None:
+        counts_stmt = counts_stmt.where(contacts.c.organization_id == organization_id)
     counts = {s: n for s, n in conn.execute(counts_stmt)}
     status_counts = {s: counts.get(s, 0) for s in get_args(Status)}
     status_counts = {"all": sum(status_counts.values()), **status_counts}

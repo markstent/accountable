@@ -7,7 +7,7 @@ import { ChartTip, GRID, niceTicks, TICK } from './ChartTip'
 import { monthFull, monthYear, useMonthTick } from './months'
 
 export function RevenueChart({ months }: { months: Month[] }) {
-  const month = useMonthTick()
+  const month = useMonthTick(290)
   const total = months.reduce((sum, m) => sum + m.revenue_cents, 0)
   const ticks = niceTicks(Math.max(...months.map((m) => m.revenue_cents)))
   return (

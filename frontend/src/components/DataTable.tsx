@@ -64,6 +64,7 @@ export function DataTable<T extends { id: number; name: string }>({
   emptyState,
   noResults,
   toolbar,
+  filtered,
 }: {
   columns: Col<T>[]
   data: T[] | undefined
@@ -76,6 +77,8 @@ export function DataTable<T extends { id: number; name: string }>({
   emptyState: ReactNode
   noResults: ReactNode
   toolbar?: ReactNode
+  /** A filter besides search is on, so an empty result means "no match", not "no records". */
+  filtered?: boolean
 }) {
   const t = useTableParams(defaultSort)
   const setRef = useRef(t.set)
@@ -165,7 +168,7 @@ export function DataTable<T extends { id: number; name: string }>({
       </div>
 
       {empty ? (
-        t.q ? noResults : emptyState
+        t.q || filtered ? noResults : emptyState
       ) : (
         <div className="tbl-scroll">
           <table className="tbl">
@@ -245,31 +248,33 @@ export function DataTable<T extends { id: number; name: string }>({
         </div>
       )}
 
-      <div className="tbl-foot">
-        <span className="num muted" aria-live="polite">
-          {isLoading ? '' : range(t.page, PAGE_SIZE, total)}
-        </span>
-        <div className="pager">
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Previous page"
-            disabled={first <= 1}
-            onClick={() => t.set({ page: first - 1 })}
-          >
-            <ChevronLeft size={16} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Next page"
-            disabled={first >= lastPage}
-            onClick={() => t.set({ page: first + 1 })}
-          >
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>
+      {!empty && (
+        <div className="tbl-foot">
+          <span className="num muted" aria-live="polite">
+            {isLoading ? '' : range(t.page, PAGE_SIZE, total)}
+          </span>
+          <div className="pager">
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Previous page"
+              disabled={first <= 1}
+              onClick={() => t.set({ page: first - 1 })}
+            >
+              <ChevronLeft size={16} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Next page"
+              disabled={first >= lastPage}
+              onClick={() => t.set({ page: first + 1 })}
+            >
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

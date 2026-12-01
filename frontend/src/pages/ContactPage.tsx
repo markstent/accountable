@@ -42,7 +42,7 @@ export function ContactPage() {
       form={ContactForm}
       facts={(c) => (
         <Facts>
-          <Fact label="Email">{c.email && <a className="lk" href={`mailto:${c.email}`}>{c.email}</a>}</Fact>
+          <Fact label="Email" fit>{c.email && <a className="lk" href={`mailto:${c.email}`}>{c.email}</a>}</Fact>
           <Fact label="Phone">{c.phone && <span className="num">{c.phone}</span>}</Fact>
           <Fact label="Job title">{c.job_title}</Fact>
           <Fact label="Status">

@@ -5,6 +5,7 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test'
 import { test, expect } from './support/fixtures'
 import { startApp } from './support/app'
 import { createDeal, get, localDate, uniq } from './support/api'
+import { dragListening } from './support/keyboard'
 
 const STAGES = ['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost'] as const
 const LABELS = ['New', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost']
@@ -35,20 +36,33 @@ const money = (n: number) => n * 100
 const refetched = (page: Page) =>
   page.waitForResponse((r) => new URL(r.url()).pathname === '/api/pipeline' && r.request().method() === 'GET')
 
-async function drag(page: Page, from: Locator, point: () => Promise<{ x: number; y: number }>, wait = true) {
-  await from.scrollIntoViewIfNeeded()
+/** Waits until the browser has painted twice, so the last pointer move has reached the screen. */
+const painted = (page: Page) =>
+  page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))))
+
+/** Returns the order of `watch`'s cards as shown on screen just before letting go, when given a column. */
+async function drag(page: Page, from: Locator, point: () => Promise<{ x: number; y: number }>, wait = true, watch?: Locator) {
+  // A new drag can't start while the last drop is still animating into place, so wait for it to settle,
+  // then hover(), which also waits until the card has stopped moving, and lift from its middle.
+  await expect(page.locator('a.card.overlay')).toHaveCount(0)
+  await from.hover()
   const box = (await from.boundingBox())!
   const x = box.x + box.width / 2
   const y = box.y + box.height / 2
-  await page.mouse.move(x, y)
   await page.mouse.down()
   await page.mouse.move(x + 8, y + 8, { steps: 3 })
+  // As a person would: see the card lift, move to the target, see the gap open, then let go.
+  // On a busy machine, letting go sooner can drop before dnd-kit has measured where the pointer is.
+  await expect(page.locator('a.card.overlay')).toBeVisible()
   const to = await point()
   await page.mouse.move(to.x, to.y, { steps: 12 })
+  await painted(page)
+  const shown = watch ? await shownNames(watch) : []
   const refreshed = wait ? refetched(page) : null
   await page.mouse.up()
   // The save ends with a refetch; leaving the page before it ends would abort it.
   await refreshed
+  return shown
 }
 /** The upper part of a card, which drops the dragged card above it. */
 const above = (target: Locator) => async () => {
@@ -60,9 +74,10 @@ const onto = (target: Locator) => async () => {
   const b = (await target.boundingBox())!
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
 }
+/** Near the top of a column's cards, where a person drops into a column however long it is. */
 const into = (col: Locator) => async () => {
   const b = (await col.locator('.cards').boundingBox())!
-  return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+  return { x: b.x + b.width / 2, y: b.y + Math.min(b.height / 2, 40) }
 }
 
 test('six columns in order with name, count, total and expected, and the open totals', async ({ page, request }) => {
@@ -80,7 +95,7 @@ test('six columns in order with name, count, total and expected, and the open to
     else {
       await expect(col.locator('.cn')).toContainText('90 days')
       await expect(col.locator('.ce')).toHaveText('Closed in the last 90 days')
-      await expect(col.getByRole('link', { name: 'View all in Deals' })).toHaveAttribute('href', '/deals?sort=close_date&dir=desc')
+      await expect(col.getByRole('link', { name: 'View all in Deals' })).toHaveAttribute('href', `/deals?stage=${STAGES[i]}&sort=close_date&dir=desc`)
     }
   }
   await expect(page.locator('.stat').nth(0)).toHaveText(`Open pipeline${usd(api.open_total_cents)}`)
@@ -155,18 +170,21 @@ test('holding a card over another column opens a gap there, and Escape puts it b
 
 test('a card dropped in its own column stays where it was dropped, after a refresh too', async ({ page, request }) => {
   const [a, b, c, d] = ['A', 'B', 'C', 'D'].map((s) => uniq(`Order ${s}`))
-  for (const n of [d, c, b, a]) await createDeal(request, n, { stage: 'lost' }) // top to bottom: a b c d; Lost is a short column, so every card is on screen
+  for (const n of [d, c, b, a]) await createDeal(request, n, { stage: 'lost' }) // top to bottom: a b c d, above whatever else is in Lost
   await page.goto('/pipeline')
   const col = column(page, 'lost')
-  const order = async () => (await names(col)).filter((n) => n.startsWith('Order'))
-  expect(await order()).toEqual([a, b, c, d])
+  const ours = (list: string[]) => list.filter((n) => [a, b, c, d].includes(n))
+  const order = async () => ours(await names(col))
+  await expect.poll(order).toEqual([a, b, c, d])
 
-  await drag(page, card(page, d), onto(card(page, b))) // between a and b
-  await expect.poll(order).toEqual([a, d, b, c])
-  await expect.poll(() => apiNames(request, 'lost').then((n) => n.filter((x: string) => x.startsWith('Order')))).toEqual([a, d, b, c])
+  // Aimed at the middle of b, the gap may open just before or just after it; wherever it showed is where d must land.
+  const gap = ours(await drag(page, card(page, d), onto(card(page, b)), true, col))
+  expect([[a, d, b, c], [a, b, d, c]]).toContainEqual(gap)
+  await expect.poll(order).toEqual(gap)
+  await expect.poll(() => apiNames(request, 'lost').then(ours)).toEqual(gap)
 
-  await drag(page, card(page, c), onto(card(page, a))) // top
-  await expect.poll(order).toEqual([c, a, d, b])
+  await drag(page, card(page, c), above(card(page, a))) // top
+  await expect.poll(order).toEqual([c, ...gap.filter((n) => n !== c)])
   await expect.poll(() => apiNames(request, 'lost').then((n) => n[0])).toEqual(c)
 
   await drag(page, card(page, c), onto(col.locator('a.card').last())) // bottom
@@ -201,6 +219,7 @@ test('a card can be moved with the keyboard alone', async ({ page, request }) =>
   await card(page, name).focus()
   await page.keyboard.press('Space')
   await said(`${name} is over New, position 1`)
+  await dragListening(page)
   await page.keyboard.press('ArrowRight')
   await said(`${name} is over Qualified, position 1`)
   await page.keyboard.press('ArrowDown')
@@ -210,6 +229,7 @@ test('a card can be moved with the keyboard alone', async ({ page, request }) =>
   await refreshed
   await said(`${name} moved to Qualified, position 2`)
   await expect(column(page, 'qualified').locator('a.card').filter({ hasText: name })).toBeVisible()
+  await expect(card(page, name)).toBeFocused()
   await expect.poll(async () => (await get(request, `/deals?q=${encodeURIComponent(name)}`)).items[0].stage).toBe('qualified')
   await page.reload()
   await expect(column(page, 'qualified').locator('a.card').filter({ hasText: name })).toBeVisible()
@@ -266,6 +286,9 @@ test('the page never scrolls sideways, and the board does below 1280', async ({ 
     expect(wide, `page scrolls sideways at ${width}`).toBe(false)
     const board = await page.locator('.board').evaluate((b) => b.scrollWidth > b.clientWidth)
     expect(board, `board scroll at ${width}`).toBe(width < 1280)
+    // The scroll area ends at the page gutter (24px below 900, 32px from there), not at the screen edge.
+    const right = await page.locator('.board').evaluate((b) => document.documentElement.clientWidth - b.getBoundingClientRect().right)
+    expect(right, `board right edge at ${width}`).toBe(width < 900 ? 24 : 32)
   }
 })
 

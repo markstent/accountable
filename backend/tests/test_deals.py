@@ -91,13 +91,26 @@ def test_patch_without_stage_change_writes_nothing(client, api):
     assert client.get(f"/api/deals/{d['id']}/timeline").json()["total"] == 0
 
 
-def test_patch_keeps_hand_set_probability_and_close_date(client, api, fixed_today):
+def test_patch_same_probability_as_current_is_kept_on_stage_change(client, api):
+    d = api.deal("d", stage="proposal", probability=50)
+    r = client.patch(f"/api/deals/{d['id']}", json={"stage": "negotiation", "probability": 50})
+    assert r.json()["probability"] == 50
+
+
+def test_patch_keeps_a_past_close_date_set_while_closing(client, api, fixed_today):
+    fixed_today(TODAY)
+    d = api.deal("d", stage="proposal")
+    r = client.patch(f"/api/deals/{d['id']}", json={"stage": "won", "close_date": "2026-11-20"})
+    assert r.json()["close_date"] == "2026-11-20"
+
+
+def test_patch_keeps_hand_set_probability_but_a_future_close_date_becomes_today(client, api, fixed_today):
     fixed_today(TODAY)
     d = api.deal("d", stage="proposal")
     r = client.patch(
-        f"/api/deals/{d['id']}", json={"stage": "lost", "probability": 5, "close_date": "2026-10-01"}
+        f"/api/deals/{d['id']}", json={"stage": "lost", "probability": 5, "close_date": "2026-12-01"}
     )
-    assert r.json()["probability"] == 5 and r.json()["close_date"] == "2026-10-01"
+    assert r.json()["probability"] == 5 and r.json()["close_date"] == TODAY.isoformat()
 
 
 def test_patch_stage_change_puts_deal_at_top_of_new_column(client, api):
@@ -190,3 +203,15 @@ def test_organization_and_contact_filters(api):
     assert sorted(api.names(f"/api/deals?organization_id={a['id']}")) == ["D1", "D2"]
     assert sorted(api.names(f"/api/deals?contact_id={jo['id']}")) == ["D1", "D3"]
     assert api.names(f"/api/deals?organization_id={a['id']}&contact_id={jo['id']}") == ["D1"]
+
+
+def test_list_filters_by_stage(client, api):
+    api.deal("n")
+    api.deal("w", stage="won")
+    api.deal("l", stage="lost")
+    assert api.names("/api/deals?stage=won") == ["w"]
+    assert client.get("/api/deals?stage=won").json()["total"] == 1
+    assert client.get("/api/deals?stage=bogus").status_code == 422
+    org = api.org()
+    api.deal("ow", stage="won", organization_id=org["id"])
+    assert api.names(f"/api/deals?stage=won&organization_id={org['id']}") == ["ow"]

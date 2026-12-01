@@ -116,6 +116,25 @@ test('changing the stage in the form sets the probability and a hand-set one is 
   expect((await find(request, name)).probability).toBe(60)
 })
 
+test('closing a deal with a past close date in the same save keeps that date', async ({ page, request }) => {
+  const name = uniq('Closed Past Deal')
+  const deal = await createDeal(request, name, { close_date: localDate(10) })
+  const past = localDate(-3)
+  await page.goto('/deals')
+  await search(page, name)
+  await page.getByRole('button', { name: `Edit ${name}` }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit deal' })
+  await dialog.getByLabel('Stage').selectOption({ label: 'Won' })
+  await dialog.getByLabel('Close date').fill(past)
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
+  expect((await find(request, name)).close_date).toBe(past)
+  await page.goto(`/deals/${deal.id}`)
+  const [y, m, d] = past.split('-').map(Number)
+  const month = new Date(y, m - 1, d).toLocaleString('en-US', { month: 'short' })
+  await expect(page.locator('.fact').filter({ hasText: 'Close date' })).toContainText(`${d} ${month} ${y}`)
+})
+
 test('delete a deal from its row', async ({ page, request }) => {
   const name = uniq('Doomed Deal')
   const deal = await createDeal(request, name)
@@ -157,4 +176,25 @@ test('a late deal on its page shows Late', async ({ page, request }) => {
   const deal = await createDeal(request, uniq('Late Page Deal'), { close_date: localDate(-3) })
   await page.goto(`/deals/${deal.id}`)
   await expect(page.locator('.fact').filter({ hasText: 'Close date' })).toContainText('Late')
+})
+
+test('View all in Deals on the Won column lists only Won deals and survives a refresh', async ({ page, request }) => {
+  const won = await createDeal(request, uniq('Closed Won Deal'), { stage: 'won' })
+  await createDeal(request, uniq('Closed Lost Deal'), { stage: 'lost' })
+  await page.goto('/pipeline')
+  await page.locator('section.col[data-stage="won"]').getByRole('link', { name: 'View all in Deals' }).click()
+  await expect(page).toHaveURL(/\/deals\?stage=won&sort=close_date&dir=desc/)
+  await expect(page.getByRole('button', { name: 'Won', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  const { total } = await get(request, '/deals?stage=won')
+  const check = async () => {
+    await expect(page.locator('.tbl-foot .num')).toHaveText(rangeText(1, total))
+    await expect(row(page, won.name)).toHaveCount(1)
+    await expect(page.locator('tbody tr .chip', { hasText: /^(New|Qualified|Proposal|Negotiation|Lost)$/ })).toHaveCount(0)
+  }
+  await check()
+  await page.reload()
+  await expect(page).toHaveURL(/stage=won/)
+  await check()
+  await page.getByRole('button', { name: 'All', exact: true }).click()
+  await expect(page).not.toHaveURL(/stage=/)
 })

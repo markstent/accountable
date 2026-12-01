@@ -5,7 +5,7 @@ from app import rules
 from app.deps import get_conn, require
 from app.listing import ListParams, list_page, list_params
 from app.routers.activities import timeline
-from app.schemas import DealImpact, DealIn, DealMove, DealOut, DealPatch, Page, Timeline
+from app.schemas import DealImpact, DealIn, DealMove, DealOut, DealPatch, Page, Stage, Timeline
 from app.tables import activities, contacts, deals, organizations
 
 router = APIRouter(prefix="/deals", tags=["deals"])
@@ -93,6 +93,7 @@ def check_links(conn: Connection, values: dict) -> None:
 def list_deals(
     organization_id: int | None = None,
     contact_id: int | None = None,
+    stage: Stage | None = None,
     params: ListParams = Depends(list_params),
     conn: Connection = Depends(get_conn, scope="function"),
 ):
@@ -101,6 +102,8 @@ def list_deals(
         conds.append(deals.c.organization_id == organization_id)
     if contact_id is not None:
         conds.append(deals.c.contact_id == contact_id)
+    if stage:
+        conds.append(deals.c.stage == stage)
     extra = and_(*conds) if conds else None
     rows, total = list_page(conn, deal_select(), deals.c.id, params, SEARCH, SORTS, "close_date", extra)
     return {

@@ -26,7 +26,7 @@ def month_key(d: date) -> int:
     return d.year * 12 + d.month
 
 
-@pytest.fixture(params=[date(2026, 11, 27), date(2027, 1, 3)], ids=str)
+@pytest.fixture(params=[date(2026, 11, 27), date(2027, 1, 3), date(2026, 12, 1)], ids=str)
 def seeded(request, engine):
     today = request.param
     with engine.begin() as conn:
@@ -63,7 +63,8 @@ def test_dates(seeded):
     today, conn = seeded
     ds = rows(conn, deals)
     months = {s: {month_key(d["close_date"]) for d in ds if d["stage"] == s} for s in rules.CLOSED_STAGES}
-    last12 = {month_key(today) - k for k in range(12)}
+    # On the 1st there is no earlier day in this month, so the twelve months are the ones before it.
+    last12 = {month_key(today) - k - (today.day == 1) for k in range(12)}
     for s in rules.CLOSED_STAGES:
         assert last12 <= months[s]
     for d in ds:
@@ -152,3 +153,14 @@ def test_command_with_yes_resets(engine):
     assert counts(engine)[1:3] == [80, 60]
     with engine.connect() as conn:
         assert conn.execute(select(organizations.c.id).where(organizations.c.name == "Extra")).first() is None
+
+
+def test_closed_deals_close_on_the_day_they_entered_won_or_lost(seeded):
+    _, conn = seeded
+    last = {}
+    for a in sorted(rows(conn, activities), key=lambda a: a["occurred_at"]):
+        if a["type"] == "stage_change":
+            last[a["deal_id"]] = (a["to_stage"], a["occurred_at"].date())
+    for d in rows(conn, deals):
+        if d["stage"] in rules.CLOSED_STAGES:
+            assert last[d["id"]] == (d["stage"], d["close_date"]), d["name"]

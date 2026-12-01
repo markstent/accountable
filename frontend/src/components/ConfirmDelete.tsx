@@ -53,7 +53,11 @@ function ConfirmDialog({ kind, id, name, onOpenChange, onDeleted }: Omit<Props, 
   const del = useDelete(kind)
   const returnFocus = useReturnFocus()
   const message = impact.data ? deleteMessage(kind, name, impact.data) : { title: `Delete ${name}?`, text: '' }
-  const text = impact.isError ? impact.error.message : impact.data ? message.text : 'Checking what this affects...'
+  const text = impact.isError
+    ? 'Could not check what this affects. Anything linked to it may change.'
+    : impact.data
+      ? message.text
+      : 'Checking what this affects...'
 
   const confirm = () =>
     del.mutate(id, {
@@ -78,7 +82,7 @@ function ConfirmDialog({ kind, id, name, onOpenChange, onDeleted }: Omit<Props, 
           </div>
           <div className="dlg-foot">
             <AlertDialog.Cancel className="btn sec">Cancel</AlertDialog.Cancel>
-            <button type="button" className="btn danger" disabled={!impact.data || del.isPending} onClick={confirm}>
+            <button type="button" className="btn danger" disabled={(!impact.data && !impact.isError) || del.isPending} onClick={confirm}>
               {del.isPending ? 'Deleting...' : 'Delete'}
             </button>
           </div>

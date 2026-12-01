@@ -1,4 +1,4 @@
-import { forwardRef, type CSSProperties, type HTMLAttributes } from 'react'
+import { forwardRef, memo, type CSSProperties, type HTMLAttributes } from 'react'
 import { Link } from 'react-router'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -17,19 +17,10 @@ const initials = (name: string) =>
 
 type Props = { deal: Deal; overlay?: boolean } & HTMLAttributes<HTMLAnchorElement>
 
-/** The card itself: a real link to the deal, so middle click and "open in new tab" work. */
-export const CardView = forwardRef<HTMLAnchorElement, Props>(function CardView(
-  { deal, overlay, className = '', ...rest },
-  ref,
-) {
+// Its own memoised component: a drag re-renders every card's link and drag props, but the text only changes with the deal.
+const CardBody = memo(function CardBody({ deal }: { deal: Deal }) {
   return (
-    <Link
-      ref={ref}
-      to={`/deals/${deal.id}`}
-      draggable={false}
-      className={`card ${overlay ? 'overlay' : ''} ${className}`}
-      {...rest}
-    >
+    <>
       <div className="ct">
         <StagePill stage={deal.stage} />
         {deal.is_late && <LateLabel />}
@@ -51,11 +42,29 @@ export const CardView = forwardRef<HTMLAnchorElement, Props>(function CardView(
           No contact
         </div>
       )}
+    </>
+  )
+})
+
+/** The card itself: a real link to the deal, so middle click and "open in new tab" work. */
+export const CardView = forwardRef<HTMLAnchorElement, Props>(function CardView(
+  { deal, overlay, className = '', ...rest },
+  ref,
+) {
+  return (
+    <Link
+      ref={ref}
+      to={`/deals/${deal.id}`}
+      draggable={false}
+      className={`card ${overlay ? 'overlay' : ''} ${className}`}
+      {...rest}
+    >
+      <CardBody deal={deal} />
     </Link>
   )
 })
 
-export function Card({ deal }: { deal: Deal }) {
+export const Card = memo(function Card({ deal }: { deal: Deal }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: deal.id })
   // dnd-kit marks the node role="button"; this one stays a link, and Space (not Enter) lifts it.
   const style: CSSProperties = { transform: CSS.Translate.toString(transform), transition }
@@ -70,4 +79,4 @@ export function Card({ deal }: { deal: Deal }) {
       {...listeners}
     />
   )
-}
+})

@@ -6,7 +6,7 @@ import { ChartTip, GRID, niceTicks, TICK } from './ChartTip'
 import { monthFull, monthYear, useMonthTick } from './months'
 
 export function WonLostChart({ months }: { months: Month[] }) {
-  const month = useMonthTick()
+  const month = useMonthTick(320)
   const empty = months.every((m) => m.won + m.lost === 0)
   const ticks = niceTicks(Math.max(...months.flatMap((m) => [m.won, m.lost])), true)
   return (

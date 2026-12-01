@@ -121,3 +121,13 @@ def test_organization_filter(api):
     api.contact("None")
     assert api.names(f"/api/contacts?organization_id={a['id']}") == ["In A"]
     assert api.names(f"/api/contacts?organization_id={a['id']}&status=customer") == []
+
+
+def test_status_counts_respect_organization_filter(client, api):
+    org = api.org()
+    api.contact("In lead", organization_id=org["id"])
+    api.contact("In customer", organization_id=org["id"], status="customer")
+    api.contact("Out lead")
+    body = client.get(f"/api/contacts?organization_id={org['id']}&status=lead").json()
+    assert body["total"] == 1
+    assert body["status_counts"] == {"all": 2, "lead": 1, "qualified": 0, "customer": 1}

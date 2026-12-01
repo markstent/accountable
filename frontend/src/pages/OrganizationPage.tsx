@@ -51,7 +51,7 @@ export function OrganizationPage() {
       form={OrganizationForm}
       facts={(o) => (
         <Facts>
-          <Fact label="Website">
+          <Fact label="Website" fit>
             {o.website && (
               <a className="lk" href={websiteHref(o.website)} target="_blank" rel="noreferrer">
                 {websiteLabel(o.website)}

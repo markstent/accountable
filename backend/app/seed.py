@@ -111,9 +111,12 @@ def seed(conn: Connection, today: date | None = None) -> None:
     no_org = set(rng.sample(range(60), 4))
     no_contact = set(rng.sample([i for i in range(60) if i not in no_org], 4))
 
+    # History stays before today, so on the 1st the twelve closing months are the whole months before this one.
+    skip = 1 if today.day == 1 else 0
+
     def month_date(k: int) -> date:
-        y, m = divmod(today.year * 12 + today.month - 1 - k, 12)
-        top = today.day if k == 0 else 28
+        y, m = divmod(today.year * 12 + today.month - 1 - k - skip, 12)
+        top = today.day - 1 if k + skip == 0 else 28
         return date(y, m + 1, rng.randint(1, top))
 
     won_months = list(range(12)) + [rng.randint(0, 11) for _ in range(4)]
@@ -170,6 +173,9 @@ def seed(conn: Connection, today: date | None = None) -> None:
         offsets = sorted(rng.sample(range(1, (end - created).days), len(path) - 1))
         for (a, b), off in zip(zip(path, path[1:]), offsets):
             history.append((i + 1, a, b, created + timedelta(days=off)))
+        if stage in rules.CLOSED_STAGES:
+            # Entering Won or Lost sets the close date to that day.
+            history[-1] = (*history[-1][:3], close)
 
     # Positions: open columns by close date, closed columns newest first
     for stage in rules.STAGES:

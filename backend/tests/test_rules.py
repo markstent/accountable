@@ -34,9 +34,9 @@ def test_hand_set_probability_in_same_save():
     assert values["probability"] == 60
 
 
-def test_unchanged_probability_in_same_save_is_not_hand_set():
+def test_probability_equal_to_current_in_same_save_is_still_hand_set():
     values, _ = rules.apply_stage_change(deal(), {"stage": "proposal", "probability": 10})
-    assert values["probability"] == 50
+    assert values["probability"] == 10
 
 
 def test_hand_set_probability_without_stage_change_is_kept():
@@ -56,10 +56,22 @@ def test_entering_closed_sets_close_date(fixed_today):
             assert change == ("negotiation", stage)
 
 
-def test_hand_set_close_date_wins(fixed_today):
+def _close(current, sent):
+    values, _ = rules.apply_stage_change(deal(close_date=current), {"stage": "won", "close_date": sent})
+    return values["close_date"]
+
+
+def test_entering_closed_keeps_a_past_or_present_close_date_changed_in_the_same_save(fixed_today):
     fixed_today(D)
-    values, _ = rules.apply_stage_change(deal(close_date=date(2026, 7, 1)), {"stage": "won", "close_date": date(2026, 6, 1)})
-    assert values["close_date"] == date(2026, 6, 1)
+    assert _close(date(2026, 7, 1), date(2026, 6, 1)) == date(2026, 6, 1)
+    assert _close(date(2026, 7, 1), D) == D
+
+
+def test_entering_closed_replaces_a_future_unchanged_or_missing_close_date_with_today(fixed_today):
+    fixed_today(D)
+    assert _close(None, D.replace(year=D.year + 1)) == D
+    assert _close(date(2026, 6, 1), date(2026, 6, 1)) == D
+    assert _close(date(2026, 6, 1), None) == D
 
 
 def test_leaving_closed_keeps_close_date_and_resets_probability():

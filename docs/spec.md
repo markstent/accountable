@@ -21,8 +21,9 @@ These were raised as concerns while writing the spec, and the user agreed each c
    The board already shows the value sitting in each stage now.
 3. **The board at 5,000 deals.**
    Won and Lost grow forever, and thousands of cards can't be drawn at once and still feel fast.
-   Decision: the Won and Lost columns show deals closed in the last 90 days, with a link to the full list in Deals.
-   Open columns show every open deal and only draw the cards on screen once a column passes about 100 cards.
+   Decision: the Won and Lost columns show deals closed in the last 90 days, with a link to the full list in Deals, filtered to that stage.
+   Open columns show every open deal, but a long column draws its first 200 cards, draws more as the page scrolls towards the rest, and lets go of them again when the page scrolls back up.
+   Once a column has drawn about 100 cards, the ones off screen are not painted.
    The board's and columns' totals always count every deal in that column, not only the cards drawn.
 4. **Moving a deal back out of Won or Lost.**
    The intent sets the close date when a deal enters Won or Lost, but not what happens when it leaves.
@@ -132,7 +133,7 @@ Indexes on every foreign key, on each table's `name`, on `contacts.status`, on `
 - **Stage change:** whenever a deal's stage changes, from the board or the edit form:
   - an activity "Moved from Proposal to Negotiation" is added to the deal, with `occurred_at` now;
   - the probability becomes the new stage's usual probability, unless the same save sets a probability by hand;
-  - on entering Won or Lost, `close_date` becomes today;
+  - on entering Won or Lost, `close_date` becomes today, unless the same save changes the close date to today or earlier, which is kept (so a deal won last Friday can be recorded in one save);
   - the deal goes to the top of its new column, unless it was dropped at a particular place.
 - **Probability by hand:** in the edit form, picking a stage fills in its usual probability, and the user can then change it before saving.
   A hand-set probability stays until the stage changes again.
@@ -191,9 +192,9 @@ Every table has:
 - 50 rows per page with page controls and a count ("1-50 of 1,240");
 - an Add button at the top, and Edit and Delete on each row (icon buttons that show on hover and on keyboard focus);
 - the row name as a link to the record's page;
-- an empty state, and a different one when a search finds nothing.
+- an empty state, and a different one when a search or filter finds nothing, with a button that clears them.
 
-Search, sort and page live in the address, so a refresh or the back button keeps them.
+Search, sort, page and filters live in the address, so a refresh or the back button keeps them.
 
 | Table | Columns | Search covers | Default sort |
 |-------|---------|---------------|--------------|
@@ -202,6 +203,7 @@ Search, sort and page live in the address, so a refresh or the back button keeps
 | Deals | Name, Organization, Main contact, Stage, Value, Probability, Close date | Name, organization name, contact name | Close date |
 
 Contacts adds a status filter above the table: All, Lead, Qualified, Customer, each with its count.
+Deals adds a stage filter above the table: All, New, Qualified, Proposal, Negotiation, Won, Lost.
 Deals shows stage as a colored pill, and a late deal's close date in Raspberry with a "Late" label.
 
 ### Add and edit

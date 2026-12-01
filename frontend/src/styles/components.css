@@ -29,7 +29,7 @@
 .inp[aria-invalid="true"]:focus-visible, .affix:has([aria-invalid="true"]):focus-within { box-shadow: 0 0 0 2px var(--info); }
 textarea.inp { height: auto; min-height: 84px; padding: 8px 10px; resize: vertical; line-height: 1.4; }
 select.inp { appearance: none; padding-right: 30px; cursor: pointer; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23073B4C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; }
-input[type="date"].inp { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+input[type="date"].inp, input[type="datetime-local"].inp { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
 .affix { display: flex; align-items: center; height: 36px; padding: 0 10px; gap: 6px; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1px rgba(7, 59, 76, .2); transition: box-shadow .15s; }
 .affix input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--ink); font: 400 13px 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
 .affix span { font: 500 12px 'JetBrains Mono', monospace; color: var(--muted); }
@@ -123,14 +123,23 @@ input[type="date"].inp { font-family: 'JetBrains Mono', monospace; font-size: 13
 .seg .num { font-size: 11.5px; color: var(--muted); }
 .seg button[aria-pressed="true"] .num { color: var(--ink); }
 
+@media (max-width: 599px) {
+  /* One row that scrolls sideways: seven stages can't share a phone's width evenly, and a ragged second row looks broken. */
+  .seg { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .seg::-webkit-scrollbar { display: none; }
+  .seg button { flex: none; }
+}
+
 /* Record pages */
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px 24px; margin: 0; }
-.facts.stacked { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.fact { min-width: 0; }
+.facts { display: flex; flex-wrap: wrap; gap: 14px 24px; margin: 0; }
+.facts.stacked { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.fact { flex: 1 1 150px; min-width: 0; }
+/* A website or email takes the room it needs on one line; it wraps only when the row is narrower than it. */
+.fact.fit { flex-basis: max-content; }
 .fact dt { font-size: 12px; font-weight: 500; color: var(--muted); }
 .fact dd { margin: 2px 0 0; font-size: 14px; overflow-wrap: anywhere; }
 .fact dd.pre { white-space: pre-wrap; }
-.fact.wide { grid-column: 1 / -1; }
+.fact.wide { flex-basis: 100%; }
 .stacked .fact { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px; align-items: baseline; }
 .stacked .fact dd { margin: 0; }
 .rec-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
@@ -145,10 +154,16 @@ input[type="date"].inp { font-family: 'JetBrains Mono', monospace; font-size: 13
 .lrow .t1 { flex: 1 1 140px; min-width: 0; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 .lrow .t1:hover { text-decoration: underline; }
 .lrow .t2 { flex: 0 1 auto; font-size: 12px; color: var(--muted); }
-.lrow:not(.deal) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; }
+.lrow:not(.deal) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 96px; gap: 12px; }
+.lrow:not(.deal) > :last-child { justify-self: start; }
 .lrow:not(.deal) .t2 { overflow-wrap: anywhere; }
 .lrow .num { font-size: 12.5px; }
 .lrow.deal .date-cell { min-width: 96px; justify-content: flex-end; }
+@media (min-width: 640px) {
+  .lrow.deal { display: grid; grid-template-columns: minmax(0, 1fr) 100px 88px 136px; gap: 12px; }
+  .lrow.deal > :nth-child(2) { justify-self: start; }
+  .lrow.deal > :nth-child(3) { text-align: right; }
+}
 
 /* Log form and timeline */
 .log-form { display: flex; flex-direction: column; gap: 12px; }
@@ -211,6 +226,7 @@ input[type="date"].inp { font-family: 'JetBrains Mono', monospace; font-size: 13
 .all:hover { text-decoration: underline; }
 .cards { display: flex; flex-direction: column; gap: 7px; padding: 0 7px; min-height: 8px; }
 .cards.empty { margin: 0 7px; padding: 0; min-height: 56px; border: 1px dashed rgba(7, 59, 76, .25); border-radius: 8px; align-items: center; justify-content: center; font-size: 11.5px; color: var(--muted); }
+.more { height: 1px; }
 .cards.over { background: rgba(255, 255, 255, .45); border-radius: 8px; }
 .card { background: #fff; border-radius: 8px; box-shadow: var(--shadow); padding: 9px 10px; display: flex; flex-direction: column; gap: 5px; touch-action: manipulation; -webkit-user-drag: none; }
 /* 102px is the content height of a one-line card (120px with its padding), so skipped cards keep the height they will have. */
@@ -270,10 +286,10 @@ input[type="date"].inp { font-family: 'JetBrains Mono', monospace; font-size: 13
 .fn-bar { min-width: 56px; height: 26px; border-radius: 5px; display: grid; place-items: center; font-size: 12.5px; font-weight: 600; margin-top: 2px; }
 .fn-foot { text-align: center; margin-top: 8px; }
 .dl { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-/* About ten rows, then the follow-ups scroll inside the panel; the padding keeps the striped rows' bleed. */
-.dl-scroll { max-height: 452px; overflow-y: auto; margin-inline: -8px; padding-inline: 8px; }
+/* Seven whole rows (7 x 44px plus six 1px gaps), then the follow-ups scroll inside the panel; the padding keeps the striped rows' bleed. */
+.dl-scroll { max-height: 314px; overflow-y: auto; margin-inline: -8px; padding-inline: 8px; }
 .dl-row { align-items: center; padding: 6px 0; border-radius: 6px; transition: opacity .25s; }
-.dl-fu { display: grid; grid-template-columns: 16px 14px minmax(0, 1fr) auto; gap: 9px; }
+.dl-fu { min-height: 44px; display: grid; grid-template-columns: 16px 14px minmax(0, 1fr) auto; gap: 9px; }
 .dl-ra { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 9px; }
 .dl-row + .dl-row { margin-top: 1px; }
 .dl-row:nth-child(odd) { background: var(--tint); margin-inline: -8px; padding-inline: 8px; }

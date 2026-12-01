@@ -1,6 +1,6 @@
 # Status
 
-Phases 1 to 5 are built; the other phases in `docs/plan.md` are not started.
+Phases 1 to 8 are built, including the hands-on walk-through in Chrome, and every review finding up to 2026-12-01 is dealt with.
 
 ## Done
 
@@ -69,3 +69,116 @@ Phases 1 to 5 are built; the other phases in `docs/plan.md` are not started.
   Both charts now keep the mockup's shape as the window narrows (at most 270 and 230 pixels tall).
   Left as is: the board shows every card in a column where the mockup shortens to "+5 more deals", because the spec has every card on the board (drawn lazily past 100); and differences that come from the data (today's figures, 12 overdue follow-ups as the sample data ages).
   `npm test` passed (Vitest 52, pytest 156, Playwright 66).
+- 2026-11-30: Reviewed the build against `docs/REVIEW.md`, `docs/spec.md` and `docs/plan.md` (bugs, security and spec passes; style skipped).
+  Security: nothing found.
+  Issues found, to be fixed:
+  1. Important: Phase 8 is not done. `backend/tests/test_perf.py`, `e2e/perf.spec.ts` and `e2e/responsive.spec.ts` are missing, so the speed target and the 360 to 2560 pixel layouts are unproved, and the line at the top of this file still says only Phases 1 to 5 are built.
+  2. Important: a probability set by hand is overwritten when it equals the deal's old probability (Proposal at 50%, pick Negotiation, type 50, it saves as 75%), because `apply_stage_change` compares with the current value instead of checking whether the save sets one.
+  3. Moving a deal into Won or Lost keeps a close date edited in the same save instead of setting today, so its revenue can land in a future month.
+  4. "View all in Deals" on the Won and Lost columns opens every deal, because the Deals table has no stage filter.
+  5. A deal created directly as Lost counts at no funnel stage, not even New.
+  6. The contact status counts ignore the `organization_id` filter.
+  7. Nit: on Contacts, a status filter with no matches shows the "no contacts yet" empty state instead of the "no results" one.
+  8. Nit: the build output `frontend/tsconfig.tsbuildinfo` is committed and not ignored.
+- 2026-11-30: Fixed every review finding above.
+  1. Phase 8 proof added: `backend/tests/bigdata.py` builds 5,000 records of each kind, `backend/tests/test_perf.py` times 113 API requests (each under 0.5 s, slowest about 80 ms for the pipeline), `e2e/perf.spec.ts` times every screen, search and sort in Chrome (each under 1 s, slowest the pipeline at about 0.4 to 0.6 s), and `e2e/responsive.spec.ts` checks every route at 360, 390, 768, 1024, 1440 and 2560 pixels.
+     The perf test found the pipeline took 3.4 s to open with 5,000 deals, because dnd-kit's cost grows with the square of the cards drawn; `Board.tsx` now draws a long column 200 cards at a time, adding more as the page scrolls near the end, and a held card always stays drawn.
+  2. A probability sent in the same save as a stage change is always kept, even when it equals the old one.
+  3. Entering Won or Lost always sets the close date to today.
+  4. `GET /api/deals` takes `stage`, the Deals table has a stage filter kept in the address, and "View all in Deals" on Won and Lost opens that stage's deals.
+  5. A Lost deal with no stage history counts at New in the funnel.
+  6. The contact status counts respect `organization_id`.
+  7. An empty result with a filter on shows the "no match" state with a Clear filters button, on Contacts and Deals.
+  8. `*.tsbuildinfo` is ignored and `frontend/tsconfig.tsbuildinfo` is no longer tracked.
+  Also from the screenshot check against mockup B: the won and lost chart now labels months "Dec Jan ..." at desktop widths, as the mockup does, and only drops to one letter below 320 pixels of chart width.
+  `npm test` passed three times in a row (Vitest 54, pytest 272, Playwright 79).
+- 2026-11-30: Second review of the fix-up against `docs/REVIEW.md` (bugs, security and spec passes; style skipped).
+  Security: nothing found.
+  Issues found, to be fixed:
+  1. Important: the pipeline's 200-card window is defeated whenever any column is short, because `Board.tsx` grows the window while any column's end is near the screen, and a short or empty column's end always is; the board then draws every card and the 3.4 s load returns.
+     `e2e/perf.spec.ts` misses it because `bigdata.py` spreads deals evenly over the six stages.
+  2. Phase 8 proof gap: nothing measures that dragging on a long column stays smooth, and no test drops a card past the first 200 drawn.
+  3. Spec drift: the Deals stage filter and the "no match" state with Clear filters are not in `docs/spec.md`.
+  4. Entering Won or Lost always sets today's close date, so the edit form can't record a deal won on an earlier day in one save.
+     Decided: a close date changed in the same save is kept when it is today or earlier; otherwise today.
+  5. Nit: `e2e/responsive.spec.ts` asks for `?docsize=1`, which isn't a parameter; it meant `page_size=1`.
+  6. Nit: `test_slowest_report` in `backend/tests/test_perf.py` relies on running after the timed tests.
+  7. Nit: a keyboard drag can't reach cards past the drawn window.
+- 2026-11-30: Fixed every finding of the second review above.
+  1. The pipeline draws each column's cards in steps of 200 per column: a 1 pixel marker under a column that still has cards to draw asks for 200 more when it comes within 1500 pixels of the screen, so short columns no longer draw the long ones in full.
+  2. `bigdata.py` now spreads deals unevenly (about 3,000 in New, few in Won and Lost); `e2e/perf.spec.ts` checks New draws at most 200 cards on load, and drags a card by mouse and by keyboard past the first 200 cards of New.
+     The keyboard can reach cards past the window because the board keeps two cards drawn beyond the one it is over.
+     A held card entering a column of 300 or more drawn cards now takes about 0.6 s (was 0.75 to 1.0 s), after memoising `Card`; most of what is left is dnd-kit re-rendering about 1,400 sortable cards, and a lower window or a virtualiser is the next lever if it feels slow.
+  3. `docs/spec.md` now has the Deals stage filter, the "no match" state with its clear button, filters in the address, and the 200-card window.
+  4. Entering Won or Lost keeps a close date changed in the same save when it is today or earlier; otherwise the close date becomes today (`docs/spec.md` updated).
+  5. `responsive.spec.ts` asks for `page_size=1`.
+  6. `test_perf.py` prints the slowest requests when its database fixture closes, not from a test that relied on running last.
+  7. Covered by 1 and 2.
+  Also fixed three flaky end-to-end tests: two keyboard drag tests sent an arrow key before dnd-kit had started listening (new `e2e/support/keyboard.ts` waits for it), and `persistence.spec.ts` left a page while a request was still loading.
+  `npm test` passed (Vitest 54, pytest 273, Playwright 83).
+- 2026-11-30: Third review of the uncommitted Phase 8 work against `docs/REVIEW.md` (bugs, security and spec passes; style skipped).
+  `npm test` passed (Vitest, pytest and Playwright 83).
+  Security: nothing found.
+  Issues found, to be fixed:
+  1. Suspected, not yet reproduced: while a card is held over a long column's container instead of a card, `Board.tsx` puts it at the end of the column, so "a held card always stays drawn" draws every card mid-drag, and a drop there lands at the bottom, where the spec says the top.
+  2. Spec drift: `docs/plan.md` still says lazy drawing past about 100 cards and that entering Won or Lost always sets today's close date, and doesn't mention the Deals stage filter or the "no match" state with Clear filters.
+  3. Phase 8 is not finished: the hands-on walk-through in Chrome (success criterion 9) is still to do.
+  4. Nit: the perf tests compare wall-clock times with tight limits (0.5 s per API request, 1 s per browser step; the long-column drag took 744 ms), so they can flake on a slower or busy machine.
+  5. Nit: `npm test` builds the 5,000-record database twice, once for pytest and once for the end-to-end perf tests.
+  6. Nit: the board never shrinks a column's drawn cards back, so after scrolling a column to its end every later drag pays for every card in it.
+  7. Withdrawn: the review said the second review's nits 6 and 7 weren't logged, but they are; it had read a cut-off diff.
+  8. Nit: the `bigdata.py` docstring says `python -m tests.bigdata`, but `test_perf.py` imports it as a top-level `bigdata` module.
+  The walk-through in Chrome for finding 3 (5,000-record copy not used; the sample data on a separate copy, at 1440, 1024 and 390 pixels) found, beyond the agreed top bar:
+  9. The organization page wraps a website mid-word ("bluebirdhealthnetwork.co / m") although there is room.
+  10. After a keyboard drag, focus falls to the page instead of staying on the moved card.
+  11. Follow-up dates on the dashboard show the year ("17 Nov 2026") where mockup B shows the weekday ("Mon 23 Nov"), which at 390 pixels cuts the titles short.
+  12. At 390 pixels the revenue chart labels months with single letters where mockup B shows "Dec Jan Feb ...".
+  13. The follow-ups panel cuts its last visible row in half.
+  14. The won and lost panel leaves a large empty band under its chart at 1440 pixels.
+  15. At 390 pixels the Deals stage filter wraps raggedly onto two rows.
+  16. At 390 pixels the pipeline runs to the screen edge instead of stopping at the page gutter.
+  17. The organization page's contact list doesn't line up its job titles.
+  18. Sample data: some won and lost deals have a close date that differs from the day their timeline says they were closed.
+  19. In the activity form, "When" is in the sans font and "Follow-up date" in mono.
+  20. A search or filter with no match says "No results" twice: in the empty state and in the table footer.
+  21. The delete dialog's Delete button works before it has said what the delete affects.
+  Also found while fixing finding 1: `e2e/pipeline.spec.ts` drag tests flake on a busy machine (9 of 40 runs failed with every core loaded), because the helper lifted a card while the previous drop was still animating and let go before the gap had been painted.
+- 2026-12-01: Worked through every finding of the third review above.
+  1. Not a bug: reproduced in Chrome with a 260-card column, holding a card over the column's header, top edge and padding always lands it over a card (`closestCorners` never picks the column), at the top, with 200 cards drawn.
+     The fallback for a card held over a column itself now puts it at the top instead of the end, matching the spec, in case it is ever reached (today only an empty column, where top and end are the same).
+  2. `docs/plan.md` now matches the spec: the 200-card window, the close date kept when set to today or earlier in the same save, the Deals stage filter, the "no match" state, status counts that respect the organization filter, and a deal created as Lost counting at New.
+  3. The walk-through in Chrome is done, on a separate copy with the sample data at 1440, 1024 and 390 pixels: every section and action works with no console errors or warnings; its findings are 9 to 21 above.
+  4. `test_perf.py` takes the best of up to three tries per request, and `e2e/perf.spec.ts` retries up to twice, so a one-off spike on a busy machine can't fail them, while a real slowdown fails every try.
+  5. Left as is: building the 5,000-record database takes 0.4 s, so building it twice costs under a second of a two-minute run, less than a shared cache would cost to keep.
+  6. A long column lets go of cards again: when a whole window of 200 drawn cards is more than 3,000 pixels below the screen, scrolling draws only what is within 1,500 pixels (in steps of 200, never during a drag); `e2e/perf.spec.ts` scrolls New out to 600 cards and back, and fails without this.
+  8. The `bigdata.py` docstring and `e2e/perf.spec.ts` both run it as `python tests/bigdata.py <db>`.
+  9. Website and email facts size to their text, so they wrap only when the row is narrower than the address.
+  10. After a drop, by keyboard or mouse, focus goes to the moved card in its new place.
+  11. Left as is: `docs/spec.md` asks for follow-up dates as "27 Nov 2026" (or "Today" and "Tomorrow"), not the mockup's weekday form.
+  12. The revenue chart keeps three-letter months down to 290 pixels of chart width; the won and lost chart switches to letters below 320, as in mockup B at 390.
+  13. The follow-ups list shows exactly seven whole rows before it scrolls.
+  14. Partly fixed by 13: the band under the won and lost chart is now set by the ten rows of recent activity, which the spec asks for, so it stays somewhat taller than in mockup B.
+  15. Below 600 pixels the status and stage filters are one row that scrolls sideways, instead of wrapping onto a ragged second row.
+  16. Not reproduced: the pipeline already stops at the page gutter at 390; `e2e/pipeline.spec.ts` now checks it.
+  17. Linked contact and deal lists on record pages line their columns up.
+  18. The seed's won and lost deals enter Won or Lost on their close date; `test_seed.py` checks it, and fails on the old seed.
+  19. "When" in the activity form uses the same mono font as the other date fields.
+  20. An empty or no-match table hides its footer, so "No results" isn't said twice.
+  21. The delete dialog's Delete button waits until it knows what the delete affects; if that check fails, it explains that and lets the delete go ahead.
+  Drag test flakiness: `drag` in `e2e/pipeline.spec.ts` now waits, as a person would, for the last drop to finish animating, for the card to lift and for the gap to be painted before letting go; a drop aimed at the middle of a card checks the card lands where the gap showed, and the "into a column" target is near the column's top.
+  With every CPU core busy, 9 of 40 drag runs failed before and 0 of 60 failed after, apart from one browser that took over 30 s to start.
+  `npm test` passed three times in a row with no retries (Vitest 58, pytest 275, Playwright 87).
+- 2026-12-01: Fourth review of the uncommitted MVP work against `e35f13a` (there is no `main` branch), using `docs/REVIEW.md`.
+  No Important findings; security, spec and plan passes clean.
+  1. Seeded on the 1st of a month, a won or lost deal closes today and its stage change is timestamped later today, so timelines can show an activity that hasn't happened yet.
+  2. Scrolling a long pipeline column back up lets go of cards even when one of them has keyboard focus, so focus falls back to the page.
+  3. Nit: after a drop, focus waits for the moved card to be drawn, and could wait indefinitely if it were dropped past the drawn cards, then grab focus later.
+  4. Nit: a long column only lets go of cards on page scroll, not if it ever scrolls in a box of its own.
+  5. Nit: the comment on `useMonthTick` explains 290 but not 320, and its arithmetic used the wrong axis width.
+- 2026-12-01: Worked through every finding of the fourth review above.
+  1. On the 1st, the seed's twelve closing months are the whole months before this one, so every stage change stays before today; `test_seed.py` now also seeds on 2026-12-01, which failed before.
+  2. A focused card stays drawn when a column lets go of cards; a new test in `e2e/perf.spec.ts` focuses card 351, scrolls to the top, and failed before.
+  3. Not reproduced (the keyboard drag past 200 already draws more as it nears the end), but a drop now always draws its column down to the dropped card, and the keyboard test checks focus lands on it.
+  4. The scroll listener uses capture, so it hears scrolls from any box on the page.
+  5. The comment now gives the real reasons: 290 is where twelve months fit beside the 48px axis, and 320 follows mockup B.
+  `npm test` passed three times in a row with no retries or flaky tests (Vitest 58, pytest 281, Playwright 88).

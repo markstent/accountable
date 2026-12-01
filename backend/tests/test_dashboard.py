@@ -166,7 +166,8 @@ def test_funnel_from_known_histories(client, api, fixed_today):
 
     funnel = {f["stage"]: (f["count"], f["value_cents"]) for f in get(client)["funnel"]}
     # new: window start 1, proposal 100, lost 200, won 400, still new 50, lost_q 20, back 7
-    assert funnel["new"] == (7, 1 + 100 + 200 + 400 + 50 + 20 + 7)
+    # created lost, no history: counts at new only
+    assert funnel["new"] == (8, 1 + 100 + 200 + 400 + 50 + 20 + 7 + 5)
     assert funnel["qualified"] == (5, 100 + 200 + 400 + 20 + 7)
     assert funnel["proposal"] == (4, 100 + 200 + 400 + 7)
     assert funnel["negotiation"] == (3, 200 + 400 + 7)

@@ -27,12 +27,13 @@ def apply_stage_change(current: Mapping, changes: Mapping) -> tuple[dict, tuple[
     new_stage = changes.get("stage")
     if new_stage is None or new_stage == current["stage"]:
         return values, None
-    hand_set = "probability" in changes and changes["probability"] != current["probability"]
-    if not hand_set:
+    if "probability" not in changes:
         values["probability"] = USUAL_PROBABILITY[new_stage]
     if new_stage in CLOSED_STAGES:
-        hand_dated = "close_date" in changes and changes["close_date"] != current["close_date"]
-        if not hand_dated:
+        # A past or present date changed in this same save is kept; anything else becomes today.
+        picked = changes.get("close_date")
+        kept = picked is not None and picked != current["close_date"] and picked <= today()
+        if not kept:
             values["close_date"] = today()
     return values, (current["stage"], new_stage)
 

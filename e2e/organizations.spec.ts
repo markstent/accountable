@@ -1,5 +1,5 @@
 import { test, expect } from './support/fixtures'
-import { createContact, createDeal, createOrg, get, rangeText, uniq } from './support/api'
+import { createContact, createDeal, createOrg, get, localDate, rangeText, uniq } from './support/api'
 
 const search = (page: import('@playwright/test').Page, q: string) => page.getByRole('searchbox', { name: 'Search' }).fill(q)
 const row = (page: import('@playwright/test').Page, name: string) => page.getByRole('row').filter({ hasText: name })
@@ -150,4 +150,34 @@ test.describe('missing record', () => {
     await page.getByRole('link', { name: 'Back to Organizations' }).click()
     await expect(page).toHaveURL(/\/organizations$/)
   })
+})
+
+test('the organization page keeps a long website on one line and lines up its linked lists', async ({ page, request }) => {
+  const org = await createOrg(request, uniq('Layout Org'), {
+    website: 'https://www.bluebirdhealthnetworkassociates.com',
+    industry: 'Health',
+    notes: 'A note, so the Notes fact takes a full row.',
+  })
+  for (const [name, job] of [['Ann A', 'IT Director'], ['Bo B', 'Program Manager'], ['Cy C', 'Data Lead']]) {
+    await createContact(request, uniq(name), { organization_id: org.id, job_title: job })
+  }
+  await createDeal(request, uniq('Short'), { organization_id: org.id, stage: 'new', value_cents: 100_00, close_date: localDate(30) })
+  await createDeal(request, uniq('A much longer deal name'), { organization_id: org.id, stage: 'negotiation', value_cents: 12_345_00, close_date: localDate(60) })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`/organizations/${org.id}`)
+
+  const site = page.locator('.fact').filter({ hasText: 'Website' }).locator('dd')
+  await expect(site).toBeVisible()
+  // One line of 14px text is about 18px tall.
+  expect((await site.boundingBox())!.height, 'the website wraps').toBeLessThan(26)
+
+  const lefts = (sel: string) => page.locator(sel).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)))
+  const jobs = await lefts('.lrow:not(.deal) .t2')
+  expect(jobs).toHaveLength(3)
+  expect(new Set(jobs).size, 'job titles start at different x').toBe(1)
+  for (const col of [2, 4]) {
+    const xs = await lefts(`.lrow.deal > :nth-child(${col})`)
+    expect(xs).toHaveLength(2)
+    expect(new Set(xs).size, `deal column ${col} is ragged`).toBe(1)
+  }
 })

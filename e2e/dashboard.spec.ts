@@ -5,6 +5,7 @@ import type { APIRequestContext, Page } from '@playwright/test'
 import { test, expect } from './support/fixtures'
 import { startApp } from './support/app'
 import { createDeal, get, localDate, logActivity, uniq } from './support/api'
+import { dragListening } from './support/keyboard'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const usd = (cents: number) => `$${Math.round(cents / 100).toLocaleString('en-US')}`
@@ -64,6 +65,7 @@ test('marking a deal won on the board updates the dashboard without a reload', a
   const said = (t: string) => expect(page.locator('[aria-live]').first()).toHaveText(t)
   await page.keyboard.press('Space')
   await said(`${name} is over Negotiation, position 1`)
+  await dragListening(page)
   await page.keyboard.press('ArrowRight')
   await said(`${name} is over Won, position 1`)
   const saved = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/pipeline' && r.request().method() === 'GET')
@@ -207,6 +209,22 @@ test('the layout matches mockup B at 1440 and does not scroll sideways at 360', 
 
   await page.setViewportSize({ width: 360, height: 800 })
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test('the follow-ups list ends on a whole row at 1440', async ({ page, request }) => {
+  const deal = await createDeal(request, uniq('Cut Row Deal'), { stage: 'new' })
+  for (let i = 0; i < 9; i++) await logActivity(request, 'deals', deal.id, uniq('Cut row'), { follow_up_date: localDate(-1 - i) })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  await expect(page.locator('.dl-fu').first()).toBeVisible()
+  const cut = await page.locator('.dl-scroll').evaluate((el) => {
+    const box = el.getBoundingClientRect()
+    const rows = [...el.querySelectorAll('.dl-row')].map((r) => r.getBoundingClientRect())
+    const partly = rows.filter((r) => r.top < box.bottom - 1 && r.bottom > box.bottom + 1)
+    return { partly: partly.length, scrolls: el.scrollHeight > el.clientHeight }
+  })
+  expect(cut.scrolls).toBe(true)
+  expect(cut.partly, 'a row is cut by the bottom edge of the follow-ups').toBe(0)
 })
 
 test.describe('an empty database, on its own app copy', () => {

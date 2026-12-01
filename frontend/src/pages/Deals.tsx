@@ -1,6 +1,6 @@
 import { Handshake, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ConfirmDelete } from '../components/ConfirmDelete'
 import { DataTable, useTableParams, type Col } from '../components/DataTable'
 import { DealForm } from '../components/DealForm'
@@ -8,10 +8,12 @@ import { EmptyState } from '../components/EmptyState'
 import { LateLabel } from '../components/LateLabel'
 import { PageHeader } from '../components/PageHeader'
 import { RecordLink } from '../components/RecordLink'
+import { Segmented } from '../components/Segmented'
 import { StagePill } from '../components/StagePill'
-import type { Deal } from '../lib/api'
+import type { Deal, Stage } from '../lib/api'
 import { date, money, percent } from '../lib/format'
 import { useList } from '../lib/queries'
+import { STAGES } from '../lib/stages'
 
 const columns: Col<Deal>[] = [
   {
@@ -55,12 +57,30 @@ const columns: Col<Deal>[] = [
   },
 ]
 
+const isStage = (s: string | null): s is Stage => STAGES.some((x) => x.key === s)
+const STAGE_OPTIONS = [{ value: 'all' as const, label: 'All' }, ...STAGES.map((s) => ({ value: s.key, label: s.label }))]
+
 export function Deals() {
   const t = useTableParams('close_date')
-  const list = useList('deals', t.params)
+  const [sp, setSp] = useSearchParams()
+  const stage = isStage(sp.get('stage')) ? (sp.get('stage') as Stage) : undefined
+  const list = useList('deals', { ...t.params, stage })
   const [form, setForm] = useState<{ record?: Deal } | null>(null)
   const [doomed, setDoomed] = useState<Deal | null>(null)
   const add = () => setForm({})
+
+  const setStage = (next: Stage | 'all') => {
+    const params = new URLSearchParams(sp)
+    if (next === 'all') params.delete('stage')
+    else params.set('stage', next)
+    params.delete('page')
+    setSp(params)
+  }
+  const clearFilters = () => {
+    const params = new URLSearchParams(sp)
+    for (const key of ['q', 'stage', 'page']) params.delete(key)
+    setSp(params)
+  }
 
   return (
     <>
@@ -82,6 +102,8 @@ export function Deals() {
         defaultSort="close_date"
         onEdit={(record) => setForm({ record })}
         onDelete={setDoomed}
+        toolbar={<Segmented label="Stage" value={stage ?? 'all'} options={STAGE_OPTIONS} onChange={setStage} />}
+        filtered={!!stage}
         emptyState={
           <EmptyState
             icon={Handshake}
@@ -93,8 +115,8 @@ export function Deals() {
         noResults={
           <EmptyState
             icon={Handshake}
-            title={`No deals match "${t.q}"`}
-            action={<button type="button" className="btn sec" onClick={() => t.set({ q: '', page: 1 })}>Clear search</button>}
+            title={t.q ? `No deals match "${t.q}"` : 'No deals match this filter'}
+            action={<button type="button" className="btn sec" onClick={clearFilters}>{stage ? 'Clear filters' : 'Clear search'}</button>}
           />
         }
       />

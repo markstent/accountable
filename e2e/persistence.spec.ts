@@ -77,6 +77,7 @@ test('create, edit and delete, and everything is there after a reload', async ({
   await form.getByLabel('Description').fill(names.note)
   await form.getByRole('button', { name: 'Log activity' }).click()
   await expect(page.getByText('Activity logged')).toBeVisible()
+  await page.waitForLoadState('networkidle') // the contact page's linked-deals request must end before the next page.goto aborts it
 
   // Edit one.
   await page.goto(`${url}/organizations?q=${encodeURIComponent(names.org)}`)
