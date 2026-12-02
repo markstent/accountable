@@ -14,14 +14,14 @@ import { count, money } from '../lib/format'
 import { stage as stageInfo } from '../lib/stages'
 import { Card } from './Card'
 
-// Stage name colours dark enough to read on the tinted header (mockup B).
-const HEAD_INK = {
-  new: '#2B7690',
-  qualified: '#236F8C',
-  proposal: '#1A6684',
-  negotiation: '#0F5C78',
-  won: '#04785A',
-  lost: '#4F6B75',
+// Each header's tint, and a stage name colour that reads on it (mockup B), from tokens.css.
+const TOKEN = {
+  new: 's-new',
+  qualified: 's-qual',
+  proposal: 's-prop',
+  negotiation: 's-neg',
+  won: 's-won',
+  lost: 's-lost',
 }
 
 const CARD_HEIGHT = 120 // a one-line card with its padding
@@ -85,10 +85,10 @@ export function Column({
   const empty = deals.length === 0
   return (
     <section className="col" aria-label={s.label} data-stage={column.stage}>
-      <div className="chead" style={{ background: `color-mix(in srgb, ${s.color} 28%, #E5ECEE)` }}>
+      <div className="chead" style={{ background: `var(--${TOKEN[column.stage]}-head)` }}>
         <div className="c1">
           <span className="sw" style={{ background: s.color }} />
-          <span className="cn" style={{ color: HEAD_INK[column.stage] }}>
+          <span className="cn" style={{ color: `var(--${TOKEN[column.stage]}-ink)` }}>
             {s.label}
             {!s.open && (
               <>

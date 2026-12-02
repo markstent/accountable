@@ -27,4 +27,18 @@ describe('TopBar', () => {
       'Pipeline',
     ])
   })
+
+  it('puts the theme toggle last in the bar, after the nav and the menu button', () => {
+    render(
+      <MemoryRouter>
+        <TopBar />
+      </MemoryRouter>,
+    )
+    const toggle = screen.getByRole('button', { name: /Switch to/ })
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    const menu = screen.getByRole('button', { name: 'Menu' })
+    expect(toggle.closest('header')).toHaveClass('top')
+    expect(nav.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(menu.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 })

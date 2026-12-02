@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** The Midnight tooltip box shared by both charts. */
+/** The tooltip box shared by both charts. */
 export function ChartTip({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="chart-tip">
@@ -14,9 +14,9 @@ export function ChartTip({ title, children }: { title: string; children: ReactNo
 export const TICK = {
   fontFamily: "'JetBrains Mono', monospace",
   fontSize: 10,
-  fill: 'rgba(7,59,76,.65)',
+  fill: 'var(--muted)',
 }
-export const GRID = 'rgba(7,59,76,.08)'
+export const GRID = 'var(--grid)'
 
 /** Round axis steps (1, 2, 2.5 or 5 times a power of ten), five to seven of them, from 0 to the first above the max, so the tallest point never touches the top. */
 export function niceTicks(max: number, whole = false): number[] {

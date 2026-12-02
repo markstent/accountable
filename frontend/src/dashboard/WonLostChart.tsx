@@ -15,11 +15,11 @@ export function WonLostChart({ months }: { months: Month[] }) {
         <h2 id="wonlost-title">Deals won and lost</h2>
         <div className="legend">
           <span>
-            <i style={{ background: '#06D6A0' }} />
+            <i style={{ background: 'var(--primary)' }} />
             Won
           </span>
           <span>
-            <i style={{ background: '#F78C6B' }} />
+            <i style={{ background: 'var(--coral)' }} />
             Lost
           </span>
         </div>
@@ -58,7 +58,7 @@ export function WonLostChart({ months }: { months: Month[] }) {
                 width={26}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(7,59,76,.06)' }}
+                cursor={{ fill: 'var(--tint)', stroke: 'var(--bar-cursor-edge)' }}
                 isAnimationActive={false}
                 content={({ active, payload }) => {
                   if (!active || !payload?.length) return null
@@ -70,8 +70,18 @@ export function WonLostChart({ months }: { months: Month[] }) {
                   )
                 }}
               />
-              <Bar dataKey="won" fill="#06D6A0" radius={[2, 2, 0, 0]} isAnimationActive={false} />
-              <Bar dataKey="lost" fill="#F78C6B" radius={[2, 2, 0, 0]} isAnimationActive={false} />
+              <Bar
+                dataKey="won"
+                fill="var(--primary)"
+                radius={[2, 2, 0, 0]}
+                isAnimationActive={false}
+              />
+              <Bar
+                dataKey="lost"
+                fill="var(--coral)"
+                radius={[2, 2, 0, 0]}
+                isAnimationActive={false}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>

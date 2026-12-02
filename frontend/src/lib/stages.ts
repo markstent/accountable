@@ -11,8 +11,8 @@ export type StageInfo = {
 
 // Decision 1: four Cerulean tints that darken as a deal moves on, Won Sea Green,
 // Lost muted grey. Raspberry means "alert" and is never a stage colour.
-const MIDNIGHT = 'var(--ink)'
-const WHITE = '#fff'
+const MIDNIGHT = 'var(--on-light)'
+const WHITE = 'var(--on-fill)'
 
 export const STAGES: StageInfo[] = [
   { key: 'new', label: 'New', probability: 10, color: 'var(--s-new)', ink: MIDNIGHT, open: true },

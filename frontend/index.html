@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      // Key lives in src/lib/theme.ts; runs before first paint so dark never flashes light.
+      try {
+        if (localStorage.getItem('accountable-theme') === 'dark')
+          document.documentElement.dataset.theme = 'dark'
+      } catch {}
+    </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

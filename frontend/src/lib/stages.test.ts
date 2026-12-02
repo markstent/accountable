@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OPEN_STAGES, STAGES, stage, usualProbability } from './stages'
+import { OPEN_STAGES, STAGES, usualProbability } from './stages'
 
 describe('stages', () => {
   it('are in pipeline order', () => {
@@ -25,9 +25,16 @@ describe('stages', () => {
       'var(--s-won)',
       'var(--s-lost)',
     ])
-    expect(stage('proposal').ink).toBe('#fff')
-    expect(stage('negotiation').ink).toBe('#fff')
-    expect(stage('won').ink).toBe('var(--ink)')
+  })
+  it('take every fill and ink from tokens, white on Proposal and Negotiation, Midnight on the rest', () => {
+    for (const s of STAGES) {
+      expect(s.color).toMatch(/^var\(--s-[a-z]+\)$/)
+      expect(s.ink).toMatch(/^var\(--on-(fill|light)\)$/)
+    }
+    expect(STAGES.filter((s) => s.ink === 'var(--on-fill)').map((s) => s.key)).toEqual([
+      'proposal',
+      'negotiation',
+    ])
   })
   it('never use Raspberry', () => {
     for (const s of STAGES) expect(`${s.color} ${s.ink}`).not.toMatch(/alert|raspberry|EF476F/i)

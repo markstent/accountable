@@ -42,8 +42,8 @@ export function RevenueChart({ months }: { months: Month[] }) {
             >
               <defs>
                 <linearGradient id="rev-fill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#06D6A0" stopOpacity={0.32} />
-                  <stop offset="1" stopColor="#06D6A0" stopOpacity={0} />
+                  <stop offset="0" stopColor="var(--primary)" stopOpacity={0.32} />
+                  <stop offset="1" stopColor="var(--primary)" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid vertical={false} stroke={GRID} />
@@ -66,7 +66,7 @@ export function RevenueChart({ months }: { months: Month[] }) {
                 width={48}
               />
               <Tooltip
-                cursor={{ stroke: 'rgba(7,59,76,.25)', strokeDasharray: '3 3' }}
+                cursor={{ stroke: 'var(--cursor)', strokeDasharray: '3 3' }}
                 isAnimationActive={false}
                 content={({ active, payload }) => {
                   if (!active || !payload?.length) return null
@@ -79,11 +79,11 @@ export function RevenueChart({ months }: { months: Month[] }) {
               <Area
                 type="monotone"
                 dataKey="revenue_cents"
-                stroke="#06D6A0"
+                stroke="var(--primary)"
                 strokeWidth={2}
                 fill="url(#rev-fill)"
-                dot={{ r: 2.5, fill: '#fff', stroke: '#06D6A0', strokeWidth: 1.5 }}
-                activeDot={{ r: 5, fill: '#06D6A0', stroke: '#fff', strokeWidth: 2 }}
+                dot={{ r: 2.5, fill: 'var(--panel)', stroke: 'var(--primary)', strokeWidth: 1.5 }}
+                activeDot={{ r: 5, fill: 'var(--primary)', stroke: 'var(--panel)', strokeWidth: 2 }}
                 isAnimationActive={false}
               />
             </AreaChart>

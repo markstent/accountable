@@ -1,28 +1,144 @@
 @import 'tailwindcss';
 
+/* Every color in the app. Light values here, dark values below; see Look in docs/spec.md. */
 :root {
+  color-scheme: light;
   --bg: #f0f4f5;
   --panel: #fff;
+  --top: #073b4c;
+  --well: #e5ecee;
   --ink: #073b4c;
-  --muted: rgba(7, 59, 76, 0.65);
-  --tint: rgba(7, 59, 76, 0.06);
+  --muted: color-mix(in srgb, var(--ink) 72%, transparent);
+  --tint: color-mix(in srgb, var(--ink) 6%, transparent);
   --primary: #06d6a0;
   --primary-ink: #04785a;
   --coral: #f78c6b;
   --info: #118ab2;
   --info-ink: #0b6e8f;
   --alert: #ef476f;
+  --alert-fill: #c8244d;
   --alert-ink: #c8244d;
   --mist: #cdd8db;
-  --s-new: #a6d5e5;
-  --s-qual: #6db9d4;
-  --s-prop: #3da0c6;
-  --s-neg: #118ab2;
-  --s-won: #06d6a0;
-  --s-lost: #9db0b6;
-  --shadow: 0 1px 2px rgba(7, 59, 76, 0.06), 0 1px 6px rgba(7, 59, 76, 0.04);
   --marigold: #ffc145;
   --marigold-ink: #8a6200;
+  --s-new: #a6d5e5;
+  --s-qual: #6db9d4;
+  --s-prop: #147ca0;
+  --s-neg: #0a6280;
+  --s-won: #06d6a0;
+  --s-lost: #9db0b6;
+  /* Pipeline column headers: a stage tint, the stage's name, and the header's quieter text and link. */
+  --s-new-head: color-mix(in srgb, var(--s-new) 28%, var(--well));
+  --s-qual-head: color-mix(in srgb, var(--s-qual) 28%, var(--well));
+  --s-prop-head: color-mix(in srgb, var(--s-prop) 28%, var(--well));
+  --s-neg-head: color-mix(in srgb, var(--s-neg) 28%, var(--well));
+  --s-won-head: color-mix(in srgb, var(--s-won) 28%, var(--well));
+  --s-lost-head: color-mix(in srgb, var(--s-lost) 28%, var(--well));
+  --s-new-ink: #276b83;
+  --s-qual-ink: #206580;
+  --s-prop-ink: #165872;
+  --s-neg-ink: #0e546d;
+  --s-won-ink: #046b50;
+  --s-lost-ink: #48626b;
+  --head-muted: color-mix(in srgb, var(--ink) 82%, transparent);
+  --head-link: #095d79;
+
+  /* Text on fills: white on dark fills, Midnight on light ones, in both modes. */
+  --on-fill: #fff;
+  --on-light: #073b4c;
+
+  /* Faint ink washes, which turn into Sea Mist washes in dark mode by themselves. */
+  --hover: color-mix(in srgb, var(--ink) 10%, transparent);
+  --hover-soft: color-mix(in srgb, var(--ink) 8%, transparent);
+  --skel: color-mix(in srgb, var(--ink) 8%, transparent);
+  --avatar: color-mix(in srgb, var(--ink) 10%, transparent);
+  --track: color-mix(in srgb, var(--ink) 12%, transparent);
+  --line: color-mix(in srgb, var(--ink) 20%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 35%, transparent);
+  --dash: color-mix(in srgb, var(--ink) 25%, transparent);
+  --grid: color-mix(in srgb, var(--ink) 8%, transparent);
+  --cursor: color-mix(in srgb, var(--ink) 25%, transparent);
+  --bar-cursor-edge: #ccc;
+
+  /* Tinted backgrounds behind colored text. */
+  --alert-wash: rgba(239, 71, 111, 0.13);
+  --info-wash: rgba(17, 138, 178, 0.13);
+  --marigold-wash: rgba(255, 193, 69, 0.22);
+  --primary-wash: rgba(6, 214, 160, 0.16);
+
+  /* The top bar and its phone menu. */
+  --top-hover: rgba(205, 216, 219, 0.08);
+  --top-on: rgba(6, 214, 160, 0.14);
+  --top-brand: #fff;
+
+  /* Surfaces. */
+  --btn-sec: var(--panel);
+  --tip: #073b4c;
+  --head-chip: rgba(255, 255, 255, 0.7);
+  --head-btn: rgba(255, 255, 255, 0.75);
+  --head-btn-hover: #fff;
+  --drop-over: rgba(255, 255, 255, 0.45);
+  --overlay: rgba(7, 59, 76, 0.4);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23073B4C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  /* Shadows. */
+  --shadow: 0 1px 2px rgba(7, 59, 76, 0.06), 0 1px 6px rgba(7, 59, 76, 0.04);
+  --shadow-dialog: 0 12px 40px rgba(7, 59, 76, 0.25);
+  --shadow-pop: 0 6px 24px rgba(7, 59, 76, 0.22);
+  --shadow-toast: 0 6px 24px rgba(7, 59, 76, 0.2);
+  --shadow-menu: 0 10px 20px rgba(7, 59, 76, 0.2);
+  --shadow-lift: 0 8px 22px rgba(7, 59, 76, 0.22), 0 2px 6px rgba(7, 59, 76, 0.12);
+}
+
+/* Dark mode (docs/BRAND.md): a Midnight-black page, black panels, Sea Mist text.
+   Tokens defined from var(--ink) above follow by themselves and are not repeated here. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #04232e;
+  --panel: #000;
+  --top: #000;
+  --well: #18353f;
+  --ink: #cdd8db;
+  --muted: color-mix(in srgb, var(--ink) 65%, transparent);
+  --tint: color-mix(in srgb, var(--ink) 8%, transparent);
+  --primary-ink: #06d6a0;
+  --marigold-ink: #ffc145;
+  --info-ink: #4fb3d9;
+  --alert-ink: #f26d8d;
+  /* Stage names on dark headers are Sea Mist: the darker stages fall below 3:1 as text there. */
+  --s-new-ink: var(--ink);
+  --s-qual-ink: var(--ink);
+  --s-prop-ink: var(--ink);
+  --s-neg-ink: var(--ink);
+  --s-won-ink: var(--ink);
+  --s-lost-ink: var(--ink);
+  /* A fainter stage tint on the headers than in light mode, so their quieter text and link still read. */
+  --s-new-head: color-mix(in srgb, var(--s-new) 15%, var(--well));
+  --s-qual-head: color-mix(in srgb, var(--s-qual) 15%, var(--well));
+  --s-prop-head: color-mix(in srgb, var(--s-prop) 15%, var(--well));
+  --s-neg-head: color-mix(in srgb, var(--s-neg) 15%, var(--well));
+  --s-won-head: color-mix(in srgb, var(--s-won) 15%, var(--well));
+  --s-lost-head: color-mix(in srgb, var(--s-lost) 15%, var(--well));
+  --head-link: #75c3e1;
+
+  --btn-sec: var(--tint);
+  --tip: var(--well);
+  --head-chip: rgba(0, 0, 0, 0.3);
+  --head-btn: rgba(0, 0, 0, 0.3);
+  --head-btn-hover: #000;
+  --drop-over: color-mix(in srgb, var(--ink) 6%, transparent);
+  --overlay: rgba(0, 0, 0, 0.6);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23CDD8DB' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  /* No shadows on black. Things that float over other black surfaces get a faint Sea Mist edge instead. */
+  --shadow: none;
+  --edge: 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
+  --shadow-dialog: var(--edge);
+  --shadow-pop: var(--edge);
+  --shadow-toast: var(--edge);
+  --shadow-menu: none;
+  --shadow-lift: var(--edge);
+  --bar-cursor-edge: color-mix(in srgb, var(--ink) 16%, transparent);
 }
 
 @theme inline {
@@ -47,6 +163,50 @@
   --color-s-lost: var(--s-lost);
   --color-marigold: var(--marigold);
   --color-marigold-ink: var(--marigold-ink);
+  --color-top: var(--top);
+  --color-well: var(--well);
+  --color-alert-fill: var(--alert-fill);
+  --color-s-new-ink: var(--s-new-ink);
+  --color-s-qual-ink: var(--s-qual-ink);
+  --color-s-prop-ink: var(--s-prop-ink);
+  --color-s-neg-ink: var(--s-neg-ink);
+  --color-s-won-ink: var(--s-won-ink);
+  --color-s-lost-ink: var(--s-lost-ink);
+  --color-s-new-head: var(--s-new-head);
+  --color-s-qual-head: var(--s-qual-head);
+  --color-s-prop-head: var(--s-prop-head);
+  --color-s-neg-head: var(--s-neg-head);
+  --color-s-won-head: var(--s-won-head);
+  --color-s-lost-head: var(--s-lost-head);
+  --color-head-muted: var(--head-muted);
+  --color-head-link: var(--head-link);
+  --color-on-fill: var(--on-fill);
+  --color-on-light: var(--on-light);
+  --color-hover: var(--hover);
+  --color-hover-soft: var(--hover-soft);
+  --color-skel: var(--skel);
+  --color-avatar: var(--avatar);
+  --color-track: var(--track);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-dash: var(--dash);
+  --color-grid: var(--grid);
+  --color-cursor: var(--cursor);
+  --color-bar-cursor-edge: var(--bar-cursor-edge);
+  --color-alert-wash: var(--alert-wash);
+  --color-info-wash: var(--info-wash);
+  --color-marigold-wash: var(--marigold-wash);
+  --color-primary-wash: var(--primary-wash);
+  --color-top-hover: var(--top-hover);
+  --color-top-on: var(--top-on);
+  --color-top-brand: var(--top-brand);
+  --color-btn-sec: var(--btn-sec);
+  --color-tip: var(--tip);
+  --color-head-chip: var(--head-chip);
+  --color-head-btn: var(--head-btn);
+  --color-head-btn-hover: var(--head-btn-hover);
+  --color-drop-over: var(--drop-over);
+  --color-overlay: var(--overlay);
   --font-sans: 'Instrument Sans', sans-serif;
   --font-serif: 'Instrument Serif', serif;
   --font-mono: 'JetBrains Mono', monospace;
@@ -116,11 +276,12 @@ h1 {
     600 13px 'Instrument Sans',
     sans-serif;
   background: var(--primary);
-  color: var(--ink);
+  color: var(--on-light);
   cursor: pointer;
 }
 .btn.sec {
-  background: #fff;
+  background: var(--btn-sec);
+  color: var(--ink);
   box-shadow: var(--shadow);
 }
 .panel {
@@ -146,11 +307,12 @@ h1 {
   top: 0;
   z-index: 20;
   height: 60px;
-  background: var(--ink);
+  background: var(--top);
   color: var(--mist);
   display: flex;
   align-items: center;
-  gap: 32px;
+  --top-gap: 32px;
+  gap: var(--top-gap);
   padding: 0 32px;
 }
 .top a:focus-visible,
@@ -163,7 +325,7 @@ h1 {
   gap: 10px;
   font-size: 18px;
   font-weight: 600;
-  color: #fff;
+  color: var(--top-brand);
   letter-spacing: -0.01em;
   flex: none;
 }
@@ -172,7 +334,7 @@ h1 {
   height: 28px;
   border-radius: 8px;
   background: var(--primary);
-  color: var(--ink);
+  color: var(--on-light);
   display: grid;
   place-items: center;
   font-weight: 700;
@@ -181,6 +343,7 @@ h1 {
 .nav {
   display: flex;
   gap: 4px;
+  margin-left: auto;
 }
 .nav a,
 .dd a {
@@ -197,18 +360,19 @@ h1 {
 .nav a:hover,
 .dd a:hover,
 .dd a[data-highlighted] {
-  background: rgba(205, 216, 219, 0.08);
+  background: var(--top-hover);
 }
 .nav a.on,
 .dd a[aria-current='page'] {
-  background: rgba(6, 214, 160, 0.18);
+  background: var(--top-on);
   color: var(--primary);
 }
 .menu {
   display: none;
   margin-left: auto;
 }
-.menu button {
+.menu button,
+.theme-toggle {
   width: 40px;
   height: 40px;
   display: grid;
@@ -218,19 +382,27 @@ h1 {
   cursor: pointer;
   background: transparent;
   color: var(--mist);
+  flex: none;
+}
+.theme-toggle {
+  margin-left: calc(8px - var(--top-gap));
+}
+.menu button:hover,
+.theme-toggle:hover {
+  background: var(--top-hover);
 }
 .menu button[data-state='open'] {
-  background: rgba(205, 216, 219, 0.08);
+  background: var(--top-hover);
 }
 .dd {
   width: 100vw;
   z-index: 30;
-  background: var(--ink);
+  background: var(--top);
   padding: 4px 24px 16px;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  box-shadow: 0 10px 20px rgba(7, 59, 76, 0.2);
+  box-shadow: var(--shadow-menu);
 }
 .dd a {
   height: 44px;
@@ -259,7 +431,7 @@ h1 {
     white-space: nowrap;
   }
   .top {
-    gap: 20px;
+    --top-gap: 20px;
   }
 }
 @media (max-width: 599px) {

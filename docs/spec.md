@@ -90,7 +90,7 @@ These choices shape the behavior below, with the reason for each.
 11. **Dark surfaces follow the brand literally.**
    The brand gives dark mode a `#04232E` page with black panels and cards, so panels sit darker than the page and stand out by that difference, not by shadow.
    The top bar is black in dark mode, since Midnight would almost vanish against the page.
-   Light mode looks exactly as it did before dark mode, apart from the toggle and two contrast fixes that apply in both modes: muted text is a little darker, white text on Raspberry sits on a darker Raspberry, and the Proposal and Negotiation stage colors are darker.
+   Light mode looks exactly as it did before dark mode, apart from the toggle and contrast fixes that apply in both modes: muted text is a little darker, white text on Raspberry sits on a darker Raspberry, the Proposal and Negotiation stage colors are darker, the pipeline column headers' text is a little darker, and the current section's highlight in the top bar is a little fainter.
 
 ## Chosen look
 
@@ -200,7 +200,7 @@ Indexes on every foreign key, on each table's `name`, on `contacts.status`, on `
 
 - There's no sidebar.
   A solid Midnight top bar, about 60 pixels tall and fixed to the top of the window, holds the Accountable mark and name and the five sections in this order: Dashboard, Organizations, Contacts, Deals, Pipeline.
-  Each has a lucide icon and a Sea Mist label, and the current one is shown in Sea Green.
+  Each has a lucide icon and a Sea Mist label, and the current one is shown in Sea Green on a faint Sea Green highlight (14%, so the label keeps 4.5:1 on Midnight).
 - The right end of the top bar holds the dark mode toggle at every width: a lucide Moon icon button in light mode and a Sun in dark mode, in Sea Mist, labelled "Switch to dark mode" or "Switch to light mode" for screen readers and as a tooltip.
   Switching takes effect at once on everything on screen, open dialogs, toasts and charts included, with no reload.
 - Below about 900 pixels the section labels shrink to icons, and below about 600 pixels the sections move into a menu button, which sits just left of the toggle.
@@ -352,7 +352,10 @@ Stage colors follow Decision 1 and are tokens too, each with a fill and an ink f
 The fills are New `#A6D5E5`, Qualified `#6DB9D4`, Proposal `#147CA0`, Negotiation `#0A6280`, Won `#06D6A0` and Lost `#9DB0B6`.
 New, Qualified, Won and Lost pills and funnel bars carry Midnight text (at least 5.3:1), and Proposal and Negotiation carry white text (4.8:1 and 6.8:1).
 The stage fills are the same in both modes.
-In dark mode the column headers are tinted from `--well`, and the stage names are Sea Mist, because the darker Cerulean stages fall below 3:1 as text on their own tinted header; the swatch beside each name still shows the stage color.
+Each column header is tinted with its stage color over `--well`: 28% in light mode and 15% in dark mode, where a stronger tint would leave the header's quieter text below 4.5:1.
+In light mode the stage names use darkened inks that reach 4.5:1 on their header: New `#276B83`, Qualified `#206580`, Proposal `#165872`, Negotiation `#0E546D`, Won `#046B50` and Lost `#48626B`.
+In dark mode the stage names are Sea Mist, because the darker Cerulean stages fall below 3:1 as text on their own tinted header; the swatch beside each name still shows the stage color.
+The header's quieter text (the expected value, the share of the pipeline, "90 days") is ink at 82% (`--head-muted`), and its "View all in Deals" link is `--head-link`, `#095D79` in light mode and `#75C3E1` in dark mode, since muted text and `--info-ink` fall just below 4.5:1 on the tinted headers.
 
 **Contrast.** Text meets at least 4.5:1 against what it sits on, and large figures and icons at least 3:1, in both modes.
 White text never sits on plain Raspberry (3.6:1) or plain Cerulean (4.0:1), only on their darkened versions, and muted text is 72% Midnight so it reaches 4.5:1 on white, the page and the pipeline columns.
@@ -362,10 +365,12 @@ The page tells the browser which mode it is in (`color-scheme`), so scrollbars, 
 ### Surfaces and parts
 
 - Panels and cards are white with a 12 pixel radius, no outline and a very soft shadow in light mode, and black with the same radius and no shadow in dark mode.
+  In dark mode, things that float over other black surfaces (dialogs, picker lists, toasts and a card being dragged) have a 1 pixel Sea Mist edge at 16% instead of a shadow, so they don't merge into what is behind them.
+  The chart tooltip is Midnight in light mode and `--well` in dark mode.
   No single-edge borders, no rule along the top of the page, and gradients only for the line chart's area fill.
 - Table rows are separated by `--tint` (a light Midnight tint, or a faint Sea Mist one in dark mode), not borders.
 - Buttons: primary is Sea Green with Midnight text, secondary is the panel color with ink text (and a `--tint` fill in dark mode, so it shows on black), destructive is darkened Raspberry (`--alert-fill`) with white text.
-- Dialogs dim the page behind them, with Midnight at 35% in light mode and black at 60% in dark mode.
+- Dialogs dim the page behind them, with Midnight at 40% in light mode and black at 60% in dark mode.
 - Focus is always visible, as a 2 pixel Cerulean ring.
 - Motion is short (150 to 200 ms) and turned off when the user prefers reduced motion.
 - Toasts are styled to the brand and follow the mode.
@@ -445,7 +450,7 @@ Dates are relative to the day it's seeded (Decision 8).
 ## Testing
 
 - **Backend (pytest):** each rule above, including stage changes, probability by hand, close dates on Won and Lost, late deals, follow-up windows, expected revenue, revenue by month, the funnel, the delete rule, card ordering and renumbering, search and sort, the seed and the API's speed.
-- **Frontend (Vitest):** money and date formatting, the stage colors, the theme choice and its storage, the forms' validation, the delete wording, the board's moves and the dashboard's helpers.
+- **Frontend (Vitest):** money and date formatting, the stage colors, the theme choice and its storage, the contrast of every text, figure and focus ring pairing in both modes (computed from `tokens.css`), no color named outside `tokens.css`, the forms' validation, the delete wording, the board's moves and the dashboard's helpers.
 - **End to end (Playwright, Chrome):** every section and action, including refresh and restart, the reset command, dragging cards by mouse and keyboard, every route at 360 to 2560 pixels with no sideways scroll, the dark mode toggle switching every section and being remembered after a reload, speed with 5,000 records, and no console errors on any screen.
 
 ## Not built

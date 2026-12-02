@@ -7,9 +7,9 @@ export const STATUS_LABELS: Record<Status, string> = {
 }
 
 const COLORS: Record<Status, { bg: string; ink: string }> = {
-  lead: { bg: 'rgba(255,193,69,.22)', ink: 'var(--marigold-ink)' },
-  qualified: { bg: 'rgba(17,138,178,.13)', ink: 'var(--info-ink)' },
-  customer: { bg: 'rgba(6,214,160,.16)', ink: 'var(--primary-ink)' },
+  lead: { bg: 'var(--marigold-wash)', ink: 'var(--marigold-ink)' },
+  qualified: { bg: 'var(--info-wash)', ink: 'var(--info-ink)' },
+  customer: { bg: 'var(--primary-wash)', ink: 'var(--primary-ink)' },
 }
 
 export function StatusPill({ status }: { status: Status }) {

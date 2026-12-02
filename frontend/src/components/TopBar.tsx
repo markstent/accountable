@@ -1,6 +1,7 @@
 import { DropdownMenu } from 'radix-ui'
 import { Briefcase, Building2, LayoutDashboard, Menu, SquareKanban, Users } from 'lucide-react'
 import { NavLink } from 'react-router'
+import { ThemeToggle } from './ThemeToggle'
 
 const sections = [
   { to: '/', label: 'Dashboard', Icon: LayoutDashboard },
@@ -50,6 +51,7 @@ export function TopBar() {
           </DropdownMenu.Portal>
         </DropdownMenu.Root>
       </div>
+      <ThemeToggle />
     </header>
   )
 }
