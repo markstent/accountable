@@ -201,3 +201,10 @@ Phases 1 to 8 are built, including the hands-on walk-through in Chrome, and ever
   A Claude Code Stop hook (`scripts/hooks/stop-check.mjs`) runs `npm run check:quick` at the end of each turn and sends the output back on failure; when `stop_hook_active` is set it lets the stop through, so it blocks at most once.
   A Claude Code PreToolUse hook (`scripts/hooks/protect-env.mjs`) blocks Edit, MultiEdit, Write and NotebookEdit on any `.env`, and shell commands that name `.env` and write to something.
   Tested by staging badly formatted TypeScript and Python (fixed and re-staged), then a lint error, a type error, a ruff error and a fake GitHub token, each of which stopped `git commit` at the right job; by feeding the Stop hook both values of `stop_hook_active`; and by trying to write `.env` live, which was blocked.
+- 2026-12-01: Added CI in `.github/workflows/ci.yml` (branch `harness`), with one job, `check`, on every push to any branch and no secrets.
+  It installs gitleaks 8.30.1 from its release, checked against a pinned SHA-256, and scans the whole git history first so a leaked secret fails straight away; then it sets up Node 26 and uv (`astral-sh/setup-uv@v10.4.0`, latest uv), runs `npm ci` and `npm run check` with the runner's Google Chrome.
+  On failure it uploads `playwright-report/` and `test-results/`; Playwright now also writes the HTML report when `CI` is set.
+  Checked with actionlint, by running the gitleaks install and scan in an Ubuntu container, and by a CI-mode Playwright run that wrote the HTML report; the workflow has not run on GitHub yet.
+- 2026-12-01: Fixed a flaky end-to-end test, "a card dropped in its own column stays where it was dropped, after a refresh too", which failed 2 of 30 runs with every CPU core busy.
+  It read the order of the cards on screen while they were still sliding into place, so it could see the gap after B when the card was really going before it.
+  `drag()` in `e2e/pipeline.spec.ts` now waits for the column's transitions to finish before reading; it then passed 60 of 60 runs under the same load, and `npm run check` passed twice.

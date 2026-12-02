@@ -73,6 +73,12 @@ async function drag(
   const to = await point()
   await page.mouse.move(to.x, to.y, { steps: 12 })
   await painted(page)
+  // The cards slide into place with a CSS transition; reading mid-slide can see two cards swapped.
+  if (watch) {
+    await expect
+      .poll(() => watch.evaluate((el) => el.getAnimations({ subtree: true }).length))
+      .toBe(0)
+  }
   const shown = watch ? await shownNames(watch) : []
   const refreshed = wait ? refetched(page) : null
   await page.mouse.up()
