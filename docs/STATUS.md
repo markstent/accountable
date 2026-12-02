@@ -217,3 +217,4 @@ Phases 1 to 8 are built, including the hands-on walk-through in Chrome, and ever
   Card heights are measured unrounded, so the board is pixel-identical to before at 390 px and within anti-aliasing at 1440 px.
   The drag now takes about 185 ms on a Mac, and 260 ms with the CPU slowed 3x (1,540 ms before).
   The tests that assumed a column draws every card now check that the drawn cards are an unbroken run of the API's order, and find cards by scrolling to them (`e2e/support/scroll.ts`).
+- 2026-12-02: Wrote the intent for dark mode (branch `dark-mode`, `docs/changes/dark-mode/intent.md`), with three decisions settled with the user: literal black panels on `#04232E` as `docs/BRAND.md` says, the toggle at the right end of the top bar at every width, and the choice kept in localStorage and applied before first paint.
