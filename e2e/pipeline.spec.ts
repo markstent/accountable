@@ -7,6 +7,7 @@ import { test, expect } from './support/fixtures'
 import { startApp } from './support/app'
 import { createDeal, get, localDate, uniq } from './support/api'
 import { dragListening } from './support/keyboard'
+import { scrollToCard } from './support/scroll'
 
 const STAGES = ['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost'] as const
 const LABELS = ['New', 'Qualified', 'Proposal', 'Negotiation', 'Won', 'Lost']
@@ -37,6 +38,25 @@ const apiNames = async (request: APIRequestContext, stage: string) =>
 const pipelineColumns = async (request: APIRequestContext, api: string) =>
   ((await (await request.get(`${api}/pipeline`)).json()) as Pipeline).columns
 const money = (n: number) => n * 100
+
+/** What the drawn cards of a column should be: an unbroken run of the API's list, in the same order. */
+const runOf = (drawn: string[], all: string[]) => {
+  const at = all.indexOf(drawn[0])
+  return at < 0 ? [] : all.slice(at, at + drawn.length)
+}
+/** Waits until the cards drawn in `col` are an unbroken run of the API's list, and returns them. */
+const drawnRun = async (col: Locator, list: () => Promise<string[]>) => {
+  await expect
+    .poll(async () => {
+      const drawn = await names(col)
+      const expected = runOf(drawn, await list())
+      return drawn.length > 0 && drawn.join('|') === expected.join('|')
+        ? 'a run'
+        : { drawn, expected }
+    })
+    .toBe('a run')
+  return names(col)
+}
 
 /** Lifts a card with the mouse (past the 5px drag threshold), moves to the point and drops. */
 const refetched = (page: Page) =>
@@ -115,7 +135,7 @@ test('six columns in order with name, count, total and expected, and the open to
     await expect(col.locator('.cn')).toContainText(LABELS[i])
     await expect(col.locator('.cc')).toHaveText(String(c.count))
     await expect(col.locator('.cv')).toHaveText(usd(c.total_cents))
-    await expect(col.locator('a.card')).toHaveCount(c.deals.length)
+    if (c.deals.length > 0) await drawnRun(col, () => Promise.resolve(c.deals.map((d) => d.name)))
     if (i < 4) await expect(col.locator('.ce')).toHaveText(`Expected ${usd(c.expected_cents)}`)
     else {
       await expect(col.locator('.cn')).toContainText('90 days')
@@ -239,15 +259,19 @@ test('a card dropped in its own column stays where it was dropped, after a refre
   await expect.poll(order).toEqual([c, ...gap.filter((n) => n !== c)])
   await expect.poll(() => apiNames(request, 'lost').then((n) => n[0])).toEqual(c)
 
-  await drag(page, card(page, c), onto(col.locator('a.card').last())) // bottom
+  // Aimed at the column's real last card, which may not be drawn until the page is scrolled down to it.
+  const last = (await apiNames(request, 'lost')).at(-1)!
+  await drag(page, card(page, c), async () => {
+    await scrollToCard(page, card(page, last))
+    return onto(card(page, last))()
+  }) // bottom
   await expect.poll(async () => (await names(col)).at(-1)).toBe(c)
   await expect.poll(() => apiNames(request, 'lost').then((n) => n.at(-1))).toBe(c)
 
-  const domBefore = await names(col)
   await page.reload()
-  await expect(col.locator('a.card').first()).toBeVisible()
-  expect(await names(col)).toEqual(domBefore)
-  expect(await names(col)).toEqual(await apiNames(request, 'lost'))
+  await scrollToCard(page, card(page, c))
+  await drawnRun(col, () => apiNames(request, 'lost'))
+  expect((await names(col)).at(-1)).toBe(c)
 })
 
 test('dragging to Won sets today as the close date and 100%', async ({ page, request }) => {
@@ -403,7 +427,8 @@ test.describe('a long column, on its own app copy', () => {
     await page.goto(`${app.url}/pipeline`)
     const col = column(page, 'qualified')
     const total = (await pipelineColumns(request, api))[1].deals.length
-    await expect(col.locator('a.card')).toHaveCount(total)
+    await expect(col.locator('a.card').first()).toBeVisible()
+    expect(await col.locator('a.card').count()).toBeLessThan(total)
 
     // Lift the card, scroll the page down to the middle of the long column, drop it just above "Long 060".
     const moverCard = card(page, 'Long Mover')
@@ -412,28 +437,30 @@ test.describe('a long column, on its own app copy', () => {
     await page.mouse.down()
     await page.mouse.move(box.x + box.width / 2 + 10, box.y + box.height / 2 + 10, { steps: 3 })
     const target = card(page, 'Long 060')
-    await target.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await scrollToCard(page, target)
     const b = (await target.boundingBox())!
     await page.mouse.move(b.x + b.width / 2, b.y + 4, { steps: 10 })
     // The gap the user sees just before letting go is where the card must land, exactly.
     await expect(col.locator('a.card').filter({ hasText: 'Long Mover' })).toHaveCount(1)
+    // The cards slide into place with a CSS transition; reading mid-slide can see two cards swapped.
+    await expect
+      .poll(() => col.evaluate((el) => el.getAnimations({ subtree: true }).length))
+      .toBe(0)
     const shown = await shownNames(col)
     await page.mouse.up()
 
-    await expect.poll(() => names(col)).toEqual(shown)
-    const dom = await names(col)
-    expect(Math.abs(dom.indexOf('Long Mover') - dom.indexOf('Long 060'))).toBeLessThanOrEqual(2)
-    expect(dom.indexOf('Long Mover')).toBeGreaterThan(50)
-    await expect
-      .poll(async () => (await pipelineColumns(request, api))[1].deals.map((d) => d.name))
-      .toEqual(dom)
+    const landed = () =>
+      pipelineColumns(request, api).then((cols) => cols[1].deals.map((d) => d.name))
+    await expect.poll(async () => (await landed()).includes('Long Mover')).toBe(true)
+    const list = await landed()
+    expect(shown).toEqual(runOf(shown, list))
+    expect(Math.abs(list.indexOf('Long Mover') - list.indexOf('Long 060'))).toBeLessThanOrEqual(2)
+    expect(list.indexOf('Long Mover')).toBeGreaterThan(50)
+    await drawnRun(col, landed)
     const final = (await pipelineColumns(request, api))[1]
     expect(final.deals.length).toBe(total + 1)
     expect(final.deals.find((d) => d.id === mover.id)!.stage).toBe('qualified')
-    await expect(col.locator('a.card')).toHaveCount(final.count)
     await expect(col.locator('.cc')).toHaveText(String(final.count))
     await expect(col.locator('.cv')).toHaveText(usd(final.total_cents))
-    const lazy = await col.locator('.cards').getAttribute('class')
-    expect(lazy).toContain('lazy')
   })
 })

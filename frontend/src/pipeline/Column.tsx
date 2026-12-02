@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, Plus } from 'lucide-react'
 import { useDroppable } from '@dnd-kit/core'
+import {
+  defaultRangeExtractor,
+  measureElement,
+  useWindowVirtualizer,
+} from '@tanstack/react-virtual'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { DealForm } from '../components/DealForm'
 import type { Column as ColumnData } from '../lib/api'
@@ -19,79 +24,53 @@ const HEAD_INK = {
   lost: '#4F6B75',
 }
 
-// Board.tsx draws a long column 200 cards at a time; past 100 drawn cards, content-visibility also skips painting off-screen ones.
-// ponytail: windowing plus content-visibility, not a virtual list; switch to a virtualiser if a column of thousands drags slowly.
-const LAZY_ABOVE = 100
+const CARD_HEIGHT = 120 // a one-line card with its padding
+const CARD_GAP = 7
+const SIDE = 7
 
 export function Column({
   column,
   openTotal,
-  more = false,
-  step = Infinity,
-  onNearEnd,
-  onFarBelow,
+  held = null,
 }: {
   column: ColumnData
   openTotal: number
-  more?: boolean
-  /** How many cards the board draws at a time. */
-  step?: number
-  onNearEnd?: () => void
-  /** Asks the board to draw only the first `keep` cards, once a whole window of them is far below the screen. */
-  onFarBelow?: (keep: number) => void
+  /** The deal being dragged, which stays drawn wherever the page is scrolled. */
+  held?: number | null
 }) {
-  const sentinel = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement | null>(null)
-  const near = useRef(onNearEnd)
-  const far = useRef(onFarBelow)
-  useEffect(() => {
-    near.current = onNearEnd
-    far.current = onFarBelow
+  const { deals } = column
+  const [focused, setFocused] = useState<number | null>(null)
+  // The cards are placed from the top of the page; headers differ in height, so each list measures itself.
+  const [scrollMargin, setScrollMargin] = useState(0)
+  useLayoutEffect(() => {
+    const measure = () => {
+      const top = list.current!.getBoundingClientRect().top + window.scrollY
+      setScrollMargin((was) => (Math.abs(was - top) > 0.5 ? top : was))
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+    // The header can change height with the totals it shows.
+  }, [column.count, column.total_cents, column.expected_cents])
+  // A held or focused card must stay in the page, or the drag or the focus would be lost.
+  const pinned = useMemo(
+    () => [held, focused].map((id) => deals.findIndex((d) => d.id === id)).filter((i) => i >= 0),
+    [deals, held, focused],
+  )
+  const virtualizer = useWindowVirtualizer({
+    count: deals.length,
+    getItemKey: (i) => deals[i].id,
+    estimateSize: () => CARD_HEIGHT,
+    gap: CARD_GAP,
+    overscan: 6,
+    // The library rounds each height, but cards are fractions of a pixel tall, so the gaps would shrink by up to half a pixel.
+    measureElement: (el, entry, instance) =>
+      entry?.borderBoxSize[0]?.blockSize ?? measureElement(el, entry, instance),
+    scrollMargin,
+    rangeExtractor: (range) =>
+      [...new Set([...defaultRangeExtractor(range), ...pinned])].sort((a, b) => a - b),
   })
-  const drawn = column.deals.length
-  // Scrolling back up lets go of cards again, so a later drag doesn't pay for every card ever drawn.
-  // It waits until a whole window is 3000px below the screen, twice the distance that draws more, so the two never fight.
-  useEffect(() => {
-    if (drawn <= step) return
-    let frame = 0
-    const check = () => {
-      frame = 0
-      const cards = list.current?.children
-      const bottom = window.innerHeight
-      if (!cards || cards[drawn - step].getBoundingClientRect().top < bottom + 3000) return
-      // The first card more than 1500px below the screen; everything before it stays.
-      let lo = 0
-      let hi = drawn - step
-      while (lo < hi) {
-        const mid = (lo + hi) >> 1
-        if (cards[mid].getBoundingClientRect().top > bottom + 1500) hi = mid
-        else lo = mid + 1
-      }
-      // A focused card stays drawn too, or focus would fall back to the page.
-      const focused = Array.prototype.indexOf.call(cards, document.activeElement)
-      far.current?.(Math.max(lo + 1, focused + 1))
-    }
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(check)
-    }
-    // Capture hears every scroll on the page, so this still works if the column ever scrolls in a box of its own.
-    window.addEventListener('scroll', onScroll, { passive: true, capture: true })
-    return () => {
-      window.removeEventListener('scroll', onScroll, { capture: true })
-      cancelAnimationFrame(frame)
-    }
-  }, [drawn, step])
-  // A fresh observer per drawn count fires again at once if the sentinel is still in range.
-  useEffect(() => {
-    const el = sentinel.current
-    if (!more || !el) return
-    const io = new IntersectionObserver(
-      (e) => e.some((x) => x.isIntersecting) && near.current?.(),
-      { rootMargin: '0px 0px 1500px 0px' },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [more, drawn])
   const s = stageInfo(column.stage)
   const [adding, setAdding] = useState(false)
   const { setNodeRef, isOver } = useDroppable({ id: column.stage })
@@ -103,7 +82,7 @@ export function Column({
     [setNodeRef],
   )
   const share = openTotal > 0 ? Math.round((column.total_cents / openTotal) * 100) : 0
-  const empty = column.deals.length === 0
+  const empty = deals.length === 0
   return (
     <section className="col" aria-label={s.label} data-stage={column.stage}>
       <div className="chead" style={{ background: `color-mix(in srgb, ${s.color} 28%, #E5ECEE)` }}>
@@ -151,15 +130,38 @@ export function Column({
           </>
         )}
       </div>
-      <SortableContext items={column.deals.map((d) => d.id)} strategy={verticalListSortingStrategy}>
+      <SortableContext items={deals.map((d) => d.id)} strategy={verticalListSortingStrategy}>
         <div
           ref={listRef}
-          className={`cards${empty ? ' empty' : ''}${isOver ? ' over' : ''}${column.deals.length > LAZY_ABOVE ? ' lazy' : ''}`}
+          className={`cards${empty ? ' empty' : ''}${isOver ? ' over' : ''}`}
+          style={empty ? undefined : { height: virtualizer.getTotalSize() }}
+          onFocus={(e) => {
+            const row = (e.target as Element).closest<HTMLElement>('[data-index]')
+            setFocused(row ? deals[Number(row.dataset.index)].id : null)
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setFocused(null)
+          }}
         >
-          {empty ? 'No deals' : column.deals.map((d) => <Card key={d.id} deal={d} />)}
+          {empty
+            ? 'No deals'
+            : virtualizer.getVirtualItems().map((item) => (
+                <div
+                  key={item.key}
+                  data-index={item.index}
+                  ref={virtualizer.measureElement}
+                  style={{
+                    position: 'absolute',
+                    left: SIDE,
+                    right: SIDE,
+                    top: item.start - scrollMargin,
+                  }}
+                >
+                  <Card deal={deals[item.index]} />
+                </div>
+              ))}
         </div>
       </SortableContext>
-      {more && <div key={drawn} ref={sentinel} className="more" aria-hidden="true" />}
       <DealForm open={adding} onOpenChange={setAdding} defaults={{ stage: column.stage }} />
     </section>
   )

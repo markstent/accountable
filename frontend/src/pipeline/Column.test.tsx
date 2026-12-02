@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Column as ColumnData, Deal, Stage } from '../lib/api'
 import { fakeApi, renderWithApp } from '../test-utils'
@@ -83,64 +83,44 @@ describe('Column', () => {
     expect(await screen.findByRole('dialog', { name: 'Add deal' })).toBeInTheDocument()
   })
 
-  it('asks for more cards when the sentinel scrolls near', () => {
-    let notify: IntersectionObserverCallback = () => {}
-    const disconnect = vi.fn()
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(callback: IntersectionObserverCallback) {
-          notify = callback
-        }
-        observe() {}
-        disconnect = disconnect
-      },
+  describe('with a long list', () => {
+    const many = columnOf(
+      'new',
+      Array.from({ length: 500 }, (_, i) => deal(i + 1, 'new')),
     )
-    const onNearEnd = vi.fn()
-    const { unmount } = renderWithApp(
-      <Column
-        column={columnOf('new', [deal(1, 'new')])}
-        openTotal={100000}
-        more
-        step={1}
-        onNearEnd={onNearEnd}
-      />,
-    )
-    notify([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver)
-    expect(onNearEnd).not.toHaveBeenCalled()
-    notify([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
-    expect(onNearEnd).toHaveBeenCalledOnce()
-    unmount()
-    expect(disconnect).toHaveBeenCalled()
-  })
+    const scrollTo = (y: number) => {
+      vi.stubGlobal('scrollY', y)
+      act(() => {
+        window.dispatchEvent(new Event('scroll'))
+      })
+    }
+    beforeEach(() => {
+      // jsdom lays nothing out, so every card would measure 0px tall and a whole column would fit on screen.
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(120)
+    })
+    const drawnNames = () => screen.queryAllByRole('link', { name: /^Deal / })
 
-  describe('scrolled far past the drawn cards', () => {
-    const three = columnOf('new', [deal(1, 'new'), deal(2, 'new'), deal(3, 'new')])
-
-    it('lets go of the cards far below the screen', async () => {
-      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 10000))
-      const onFarBelow = vi.fn()
-      renderWithApp(<Column column={three} openTotal={300000} step={1} onFarBelow={onFarBelow} />)
-      window.dispatchEvent(new Event('scroll'))
-      await waitFor(() => expect(onFarBelow).toHaveBeenCalledWith(1))
+    it('keeps the held card drawn when it is far outside the drawn range', () => {
+      renderWithApp(<Column column={many} openTotal={100000} held={400} />)
+      expect(screen.getByRole('link', { name: /Deal 400\b/ })).toBeInTheDocument()
+      expect(drawnNames().length).toBeLessThanOrEqual(41)
     })
 
-    it('keeps the focused card drawn', async () => {
-      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 10000))
-      const onFarBelow = vi.fn()
-      renderWithApp(<Column column={three} openTotal={300000} step={1} onFarBelow={onFarBelow} />)
-      screen.getByRole('link', { name: /Deal 3/ }).focus()
-      window.dispatchEvent(new Event('scroll'))
-      await waitFor(() => expect(onFarBelow).toHaveBeenCalledWith(3))
+    it('keeps the focused card drawn when the page scrolls away from it', async () => {
+      renderWithApp(<Column column={many} openTotal={100000} />)
+      screen.getByRole('link', { name: /Deal 1\b/ }).focus()
+      scrollTo(30000)
+      await waitFor(() => expect(screen.queryByRole('link', { name: /Deal 2\b/ })).toBeNull())
+      expect(screen.getByRole('link', { name: /Deal 1\b/ })).toHaveFocus()
     })
 
-    it('does nothing while the cards are still near', async () => {
-      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100))
-      const onFarBelow = vi.fn()
-      renderWithApp(<Column column={three} openTotal={300000} step={1} onFarBelow={onFarBelow} />)
-      window.dispatchEvent(new Event('scroll'))
-      await new Promise((resolve) => setTimeout(resolve, 50))
-      expect(onFarBelow).not.toHaveBeenCalled()
+    it('lets go of a card that loses focus once the page has scrolled away', async () => {
+      renderWithApp(<Column column={many} openTotal={100000} />)
+      const first = screen.getByRole('link', { name: /Deal 1\b/ })
+      first.focus()
+      scrollTo(30000)
+      first.blur()
+      await waitFor(() => expect(screen.queryByRole('link', { name: /Deal 1\b/ })).toBeNull())
     })
   })
 })

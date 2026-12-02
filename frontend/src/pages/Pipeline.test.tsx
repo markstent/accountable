@@ -16,7 +16,7 @@ function layOutBoardAsGrid() {
     const column = this.closest('[data-stage]')
     const left = column ? [...(column.parentElement?.children ?? [])].indexOf(column) * 300 : 0
     const top = this.matches('.card')
-      ? [...(this.parentElement?.children ?? [])].indexOf(this) * 100
+      ? Number(this.closest('[data-index]')?.getAttribute('data-index') ?? 0) * 100
       : 0
     const height = this.matches('.card') ? 90 : 1000
     return new DOMRect(left, top, 280, height)

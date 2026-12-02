@@ -209,3 +209,11 @@ Phases 1 to 8 are built, including the hands-on walk-through in Chrome, and ever
   It read the order of the cards on screen while they were still sliding into place, so it could see the gap after B when the card was really going before it.
   `drag()` in `e2e/pipeline.spec.ts` now waits for the column's transitions to finish before reading; it then passed 60 of 60 runs under the same load, and `npm run check` passed twice.
 - 2026-12-02: Added `docs/IMPROVE.md`, the steps for improving the harness at Deploy, after the review fixes and before the merge, and a line in `AGENTS.md` to follow it then.
+- 2026-12-02: The pipeline's columns are virtualised (branch `virtual-board`, `docs/changes/virtual-board/`), which fixes CI on `main`.
+  CI failed on the long-column drag in `e2e/perf.spec.ts`: 1,150 to 1,300 ms on GitHub's runner against a 1 s limit, about 550 ms on a Mac.
+  Scrolled 300 cards down the 5,000-deal board, the columns had drawn 2,351 cards, and dnd-kit re-rendered every one and re-measured it as a drop target on every pointer move, reading the page's scroll position for each corner of each card.
+  Each column is now a window-scrolled `@tanstack/react-virtual` list that draws only the cards near the screen, plus the held card and the focused card; the 200-card windows, the sentinel and letting go of cards are gone.
+  Collisions now find the column under the pointer first, then the closest card in it, and cards that don't move skip rendering their link.
+  Card heights are measured unrounded, so the board is pixel-identical to before at 390 px and within anti-aliasing at 1440 px.
+  The drag now takes about 185 ms on a Mac, and 260 ms with the CPU slowed 3x (1,540 ms before).
+  The tests that assumed a column draws every card now check that the drawn cards are an unbroken run of the API's order, and find cards by scrolling to them (`e2e/support/scroll.ts`).

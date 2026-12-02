@@ -7,6 +7,7 @@ import type { Pipeline } from '../frontend/src/lib/api'
 import { test, expect } from './support/fixtures'
 import { startApp } from './support/app'
 import { dragListening } from './support/keyboard'
+import { scrollToCard } from './support/scroll'
 
 type App = Awaited<ReturnType<typeof startApp>>
 const LIMIT = 1000
@@ -76,44 +77,56 @@ const screens: [
   ['pipeline', '/pipeline', (p) => p.locator('a.card').first()],
 ]
 
-test('a long pipeline column draws at most 200 cards but counts them all', async ({ page }) => {
+const DRAWN = 40
+const NEW_CARDS = 'section.col[data-stage="new"] a.card'
+
+test('a long pipeline column draws only the cards near the screen but counts them all', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${app!.url}/pipeline`)
   const col = page.locator('section.col[data-stage="new"]')
   await col.locator('a.card').first().waitFor()
   expect(Number((await col.locator('.cc').textContent())!.replace(/,/g, ''))).toBeGreaterThan(200)
   await page.waitForTimeout(500)
-  expect(await col.locator('a.card').count()).toBeLessThanOrEqual(200)
-})
-
-test('a long column lets go of the cards it drew once the page scrolls back up', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto(`${app!.url}/pipeline`)
-  const cards = page.locator('section.col[data-stage="new"] a.card')
-  await cards.first().waitFor()
-  for (const more of [400, 600]) {
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-    await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(more)
-  }
-  await page.evaluate(() => window.scrollTo(0, 0))
-  await expect.poll(() => cards.count()).toBeLessThanOrEqual(200)
-})
-
-test('scrolling back up keeps a focused card drawn and focused', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto(`${app!.url}/pipeline`)
-  const cards = page.locator('section.col[data-stage="new"] a.card')
-  await cards.first().waitFor()
+  expect(await col.locator('a.card').count()).toBeLessThanOrEqual(DRAWN)
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-  await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(400)
-  const focused = cards.nth(350)
+  await page.waitForTimeout(500)
+  expect(await col.locator('a.card').count()).toBeLessThanOrEqual(DRAWN)
+})
+
+test('a long column draws the cards at the depth the page is scrolled to', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${app!.url}/pipeline`)
+  const cards = page.locator(NEW_CARDS)
+  await cards.first().waitFor()
+  const first = await cards.first().getAttribute('href')
+  for (const depth of [0.25, 0.5, 1, 0.1]) {
+    await page.evaluate(
+      (d) => window.scrollTo(0, (document.documentElement.scrollHeight - innerHeight) * d),
+      depth,
+    )
+    await expect.poll(async () => (await cards.first().getAttribute('href')) !== first).toBe(true)
+    await page.waitForTimeout(300)
+    expect(await cards.count(), `cards drawn at depth ${depth}`).toBeLessThanOrEqual(DRAWN)
+  }
+})
+
+test('scrolling away keeps a focused card drawn and focused', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${app!.url}/pipeline`)
+  const cards = page.locator(NEW_CARDS)
+  await cards.first().waitFor()
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2))
+  await expect
+    .poll(async () => (await cards.first().getAttribute('href')) !== '/deals/1')
+    .toBe(true)
+  const focused = cards.nth(10)
   await focused.focus()
   const href = await focused.getAttribute('href')
   await page.evaluate(() => window.scrollTo(0, 0))
   await page.waitForTimeout(300)
-  await expect(page.locator(`section.col[data-stage="new"] a.card[href="${href}"]`)).toBeFocused()
+  await expect(page.locator(`${NEW_CARDS}[href="${href}"]`)).toBeFocused()
 })
 
 for (const [name, route, ready] of screens) {
@@ -176,11 +189,8 @@ test.describe('dragging on a long column', () => {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.down()
     await page.mouse.move(box.x + box.width / 2 + 10, box.y + box.height / 2 + 10, { steps: 3 })
-    // Scroll the page down until the sentinel has drawn the target card.
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-    await expect.poll(() => cards.count(), { timeout: 30_000 }).toBeGreaterThan(300)
     const card = col.locator('a.card', { hasText: target })
-    await card.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await scrollToCard(page, card)
     const b = (await card.boundingBox())!
     // Watched inside the page, so the wait itself does not add polling work to the drag.
     const landed = page.evaluate(
@@ -222,7 +232,7 @@ test.describe('dragging on a long column', () => {
     const before = await newColumn(request)
     const name = before[195].name
     const c = col.locator('a.card', { hasText: name })
-    await c.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    await scrollToCard(page, c)
     await c.focus()
     await page.keyboard.press('Space')
     await expect(page.locator('[aria-live]').first()).toHaveText(

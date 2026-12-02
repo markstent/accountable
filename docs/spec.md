@@ -57,8 +57,9 @@ These choices shape the behavior below, with the reason for each.
 3. **The board at 5,000 deals.**
    Won and Lost grow forever, and thousands of cards can't be drawn at once and still feel fast.
    So the Won and Lost columns show deals closed in the last 90 days, with a link to the full list in Deals, filtered to that stage.
-   Open columns show every open deal, but each column draws its cards 200 at a time: a column with more to draw draws the next 200 when its end comes within 1,500 pixels of the screen.
-   A column lets go of drawn cards again when a whole step of 200 is more than 3,000 pixels below the screen, but never during a drag, and never the card that has keyboard focus.
+   Open columns show every open deal, but each column draws only the cards on or near the screen, six above and six below, and keeps the space of the others, so the page scrolls as if every card were there.
+   The card being dragged and the card with keyboard focus stay drawn wherever they are.
+   So the number of cards drawn, and the cost of a drag, doesn't grow with the length of a column or how far down the page is scrolled.
    The board's and columns' totals always count every deal in that column, not only the cards drawn.
 4. **Moving a deal back out of Won or Lost.**
    The close date stays as it is, the deal takes its new stage's probability, and it stops counting as revenue won.
@@ -401,8 +402,8 @@ Dates are relative to the day it's seeded (Decision 8).
 ## Performance
 
 - Target: with 5,000 records of each kind, every screen loads, searches and sorts in under a second on a typical laptop.
-- How: paging, sorting and searching in SQLite with the indexes above; one request per screen; the dashboard figures computed in SQL; board columns drawn 200 cards at a time (Decision 3).
-- Proof: `backend/tests/bigdata.py` fills a database with 5,000 of each record, spread unevenly over the stages; `backend/tests/test_perf.py` times the API and `e2e/perf.spec.ts` times every list, search, sort, record page, the dashboard and the board in Chrome, including drags past the first 200 cards of a long column.
+- How: paging, sorting and searching in SQLite with the indexes above; one request per screen; the dashboard figures computed in SQL; board columns that draw only the cards near the screen (Decision 3).
+- Proof: `backend/tests/bigdata.py` fills a database with 5,000 of each record, spread unevenly over the stages; `backend/tests/test_perf.py` times the API and `e2e/perf.spec.ts` times every list, search, sort, record page, the dashboard and the board in Chrome, including drags 300 cards down a long column.
 
 ## Testing
 

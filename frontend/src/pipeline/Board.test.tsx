@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Toaster } from 'sonner'
 import type { Column, Deal, Pipeline, Stage } from '../lib/api'
@@ -61,7 +61,7 @@ function layOutBoard() {
     const x = STAGES.indexOf(stage as Stage) * 300
     if (this.classList.contains('cards')) return new DOMRect(x, 100, 280, 500)
     if (!this.classList.contains('card')) return new DOMRect()
-    const row = Array.from(this.parentElement?.children ?? []).indexOf(this)
+    const row = Number(this.closest('[data-index]')?.getAttribute('data-index'))
     return new DOMRect(x, 100 + row * 100, 280, 90)
   })
 }
@@ -206,27 +206,16 @@ describe('Board', () => {
     expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0)
   })
 
-  it('draws a long column in windows of 200 cards', async () => {
-    const callbacks: IntersectionObserverCallback[] = []
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(callback: IntersectionObserverCallback) {
-          callbacks.push(callback)
-        }
-        observe() {}
-        disconnect() {}
-      },
-    )
-    const many = Array.from({ length: 205 }, (_, i) => deal(i + 1, 'new'))
+  it('draws only the cards near the screen of a long column, and counts them all', async () => {
+    // jsdom lays nothing out, so every card would measure 0px tall and a whole column would fit on screen.
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(120)
+    const many = Array.from({ length: 500 }, (_, i) => deal(i + 1, 'new'))
     fakeApi({ 'GET /pipeline': pipelineOf(many) })
     renderWithApp(<Board />)
     const column = await screen.findByRole('region', { name: 'New' })
-    expect(within(column).getAllByRole('link')).toHaveLength(200)
-
-    act(() => {
-      callbacks.at(-1)?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as never)
-    })
-    await waitFor(() => expect(within(column).getAllByRole('link')).toHaveLength(205))
+    const drawn = within(column).getAllByRole('link').length
+    expect(drawn).toBeGreaterThan(0)
+    expect(drawn).toBeLessThanOrEqual(40)
+    expect(within(column).getByLabelText('500 deals')).toHaveTextContent('500')
   })
 })
