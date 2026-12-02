@@ -14,6 +14,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 Update `docs/STATUS.md` when you finish a piece of work.
 When a change is done, update `docs/spec.md` so it describes the product with the change in it.
+At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md` to improve the harness.
 
 ## Testing
 

@@ -208,3 +208,4 @@ Phases 1 to 8 are built, including the hands-on walk-through in Chrome, and ever
 - 2026-12-01: Fixed a flaky end-to-end test, "a card dropped in its own column stays where it was dropped, after a refresh too", which failed 2 of 30 runs with every CPU core busy.
   It read the order of the cards on screen while they were still sliding into place, so it could see the gap after B when the card was really going before it.
   `drag()` in `e2e/pipeline.spec.ts` now waits for the column's transitions to finish before reading; it then passed 60 of 60 runs under the same load, and `npm run check` passed twice.
+- 2026-12-02: Added `docs/IMPROVE.md`, the steps for improving the harness at Deploy, after the review fixes and before the merge, and a line in `AGENTS.md` to follow it then.
