@@ -23,6 +23,9 @@ At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`
 - Run `npm test` before calling any piece of work done, and fix every failure until it passes.
 - The suites can also be run one at a time with `npm run test:front`, `npm run test:back` and `npm run test:e2e`.
 - The unit test suites fail if coverage drops below 80%.
+- An end-to-end test acts and reads only when a person could: after animations finish, listeners are ready and requests are done.
+  Wait for those states, never a fixed time.
+- Before calling a new or changed end-to-end test done, run it with `--repeat-each=20` while every CPU core is busy, and fix any failure.
 
 ## Checks
 

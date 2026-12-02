@@ -1,6 +1,6 @@
 # Status
 
-Phases 1 to 8 are built, including the hands-on walk-through in Chrome, and every review finding up to 2026-12-01 is dealt with.
+The MVP (Phases 1 to 8), the virtualised pipeline and dark mode are built, and every review finding up to 2026-12-02 is dealt with.
 
 ## Done
 
@@ -240,3 +240,9 @@ Phases 1 to 8 are built, including the hands-on walk-through in Chrome, and ever
   `TOKEN` in `Column.tsx` is now `STAGE_TOKEN`, and `theme.test.ts` no longer mocks a `getItem` that `theme.ts` never calls.
   The four screenshots in `docs/changes/dark-mode/` were retaken with the nav in place.
   `npm run check` passed (Vitest, pytest and Playwright 97).
+- 2026-12-02: Improved the harness after the dark-mode change, following `docs/IMPROVE.md`.
+  `no-color-literals.test.ts` missed the checkbox's URL-encoded tick until review; it now also catches `hsl()`, `oklch()` and the other color functions, and `white` or `black` as a value or Tailwind class.
+  The plan told the build to move the nav, against Decision 11, as the MVP plan had drifted from the spec before; `docs/REVIEW.md` now says the spec wins where the plan disagrees, and to flag both.
+  End-to-end tests have flaked five times by acting before the page settled (drag animations, keyboard listeners, a toast timer, a request still loading, card transitions); `AGENTS.md` now says to wait for those states and to run a new or changed test 20 times under load.
+  The top of this file now names what is built.
+  `docs/IMPROVE.md` now says where to look and to log the round here.

@@ -11,6 +11,7 @@ Make a separate pass over every change for each of these:
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
 
 - **Matches `docs/spec.md` and the change's `plan.md`:** the change does what those documents say, with nothing missing and nothing extra. The plan is in `docs/changes/<branch name>/plan.md`.
+  Where the plan disagrees with the spec, including its Decisions, the spec wins: flag the code that followed the plan, and the plan.
 
 - **Standards:** the change follows the coding standards in `docs/STANDARDS.md`.
 
