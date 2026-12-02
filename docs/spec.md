@@ -27,7 +27,7 @@ It has five sections:
 ## Users and scope
 
 - One B2B salesperson, selling services or software to other businesses, with tens of open deals worth roughly $5,000 to $250,000 each.
-  They're comfortable with software but not technical, and work on a laptop or desktop in light mode.
+  They're comfortable with software but not technical, and work on a laptop or desktop, in light or dark mode.
 - No other systems are involved.
 - Chrome is the supported browser.
 - The layout is responsive: it uses the full width of the window and works from 360 to 2560 pixels wide, with no sideways scrolling of the page.
@@ -82,12 +82,22 @@ These choices shape the behavior below, with the reason for each.
 9. **The reset asks first.**
    `npm run seed` deletes every change, so it asks the user to type `yes` before it does anything.
    The tests skip the question with a flag.
+10. **Dark mode is a choice, kept in the browser.**
+   Light mode is the default, and the user switches with a toggle in the top bar.
+   The choice is kept in the browser's local storage, not the database, because it's about this screen rather than the business's records; clearing the browser's data sets it back to light.
+   It's applied before the page first draws, so a dark page never flashes light on load.
+   The device's own dark mode setting is not followed: the user's choice is the only thing that decides.
+11. **Dark surfaces follow the brand literally.**
+   The brand gives dark mode a `#04232E` page with black panels and cards, so panels sit darker than the page and stand out by that difference, not by shadow.
+   The top bar is black in dark mode, since Midnight would almost vanish against the page.
+   Light mode looks exactly as it did before dark mode, apart from the toggle and two contrast fixes that apply in both modes: muted text is a little darker, white text on Raspberry sits on a darker Raspberry, and the Proposal and Negotiation stage colors are darker.
 
 ## Chosen look
 
 The look is mockup B, "Command" (`docs/mockups/b-command-*`), for its dense, data-forward dashboard, compact cards and prominent figures.
 It differs from the mockup as first drawn in three ways: the sidebar is replaced by a top bar, the content uses the full screen, and the layout is responsive.
 The app follows the mockup's look: compact 10 pixel panels, large JetBrains Mono figures, tiles with small trend lines, a stepped funnel beside the revenue chart, and pipeline columns with a tinted header and a bar showing each column's share of the open pipeline.
+The mockup is drawn in light mode; dark mode uses the same layout and parts with the dark tokens below.
 Where the mockup and this spec differ, this spec wins.
 
 ## Data model
@@ -191,7 +201,9 @@ Indexes on every foreign key, on each table's `name`, on `contacts.status`, on `
 - There's no sidebar.
   A solid Midnight top bar, about 60 pixels tall and fixed to the top of the window, holds the Accountable mark and name and the five sections in this order: Dashboard, Organizations, Contacts, Deals, Pipeline.
   Each has a lucide icon and a Sea Mist label, and the current one is shown in Sea Green.
-- Below about 900 pixels the section labels shrink to icons, and below about 600 pixels the sections move into a menu button.
+- The right end of the top bar holds the dark mode toggle at every width: a lucide Moon icon button in light mode and a Sun in dark mode, in Sea Mist, labelled "Switch to dark mode" or "Switch to light mode" for screen readers and as a tooltip.
+  Switching takes effect at once on everything on screen, open dialogs, toasts and charts included, with no reload.
+- Below about 900 pixels the section labels shrink to icons, and below about 600 pixels the sections move into a menu button, which sits just left of the toggle.
 - The content fills the full width under the top bar, with 24 to 32 pixels of padding at the sides and no maximum width.
 - The page title and the page's main action (such as "Add deal") sit at the top of the content.
 - Dashboard: the four figure tiles sit four across, then two by two, then one per row as the window narrows; the chart rows stack the same way, and charts scale with their panels.
@@ -312,30 +324,52 @@ Linked lists line up their columns.
 
 ### Color tokens
 
-| Token | Value | Use |
-|-------|-------|-----|
-| `--bg` | `#F0F4F5` | Page background |
-| `--panel` | `#FFFFFF` | Panels, cards, dialogs |
-| `--ink` | `#073B4C` | Text and icons |
-| `--ink-muted` | Midnight at 65% | Secondary text |
-| `--primary` | `#06D6A0` | Primary buttons (Midnight text), selected states |
-| `--primary-ink` | darkened Sea Green | Sea Green text on white, at least 4.5:1 |
-| `--marigold`, `--marigold-ink` | `#FFC145` and a darkened version | Fills, and text at least 4.5:1 |
-| `--coral` | `#F78C6B` | Third series, Lost bars |
-| `--info` | `#118AB2` | Links and information, white text on fills |
-| `--alert` | `#EF476F` | Late, overdue, delete, errors, white text on fills |
+Every color in the app is a token, defined once in `frontend/src/styles/tokens.css` with a light and a dark value.
+Components, charts and the board use tokens only and never name a color of their own, so switching mode changes every color in one place.
+The dark values apply when the page's root element carries `data-theme="dark"`.
 
-Stage colors follow Decision 1.
+| Token | Light | Dark | Use |
+|-------|-------|------|-----|
+| `--bg` | `#F0F4F5` | `#04232E` | Page background |
+| `--panel` | `#FFFFFF` | `#000000` | Panels, cards, dialogs, menus, toasts |
+| `--top` | Midnight `#073B4C` | `#000000` | The top bar and its phone menu |
+| `--well` | `#E5ECEE` | `#18353F` (Sea Mist at 10% on `--bg`) | Pipeline columns, which hold cards |
+| `--ink` | Midnight `#073B4C` | Sea Mist `#CDD8DB` | Text and icons |
+| `--muted` | Midnight at 72% | Sea Mist at 65% | Secondary text, chart axes |
+| `--tint` | Midnight at 6% | Sea Mist at 8% | Row separators, hovers, chart grid lines |
+| `--primary` | `#06D6A0` | `#06D6A0` | Primary buttons (Midnight text in both modes), selected states, the revenue line |
+| `--primary-ink` | darkened Sea Green | `#06D6A0` | Sea Green text |
+| `--marigold`, `--marigold-ink` | `#FFC145` and a darkened version | `#FFC145` for both | Fills, and Marigold text |
+| `--coral` | `#F78C6B` | `#F78C6B` | Third series, Lost bars |
+| `--info` | `#118AB2` | `#118AB2` | Information fills with no text on them, the focus ring |
+| `--info-ink` | darkened Cerulean `#0B6E8F` | `#4FB3D9` | Links and Cerulean text; in light mode also any Cerulean fill with white text on it (5.8:1) |
+| `--alert` | `#EF476F` | `#EF476F` | Late, overdue and error marks with no text on them |
+| `--alert-fill` | `#C8244D` | `#C8244D` | Raspberry fills with white text on them, such as the Delete button (5.5:1) |
+| `--alert-ink` | darkened Raspberry `#C8244D` | `#F26D8D` | Raspberry text: "Late", "Overdue", errors |
+| `--shadow` | very soft Midnight shadow | none | Panels and cards |
+
+Stage colors follow Decision 1 and are tokens too, each with a fill and an ink for its name on the column header.
+The fills are New `#A6D5E5`, Qualified `#6DB9D4`, Proposal `#147CA0`, Negotiation `#0A6280`, Won `#06D6A0` and Lost `#9DB0B6`.
+New, Qualified, Won and Lost pills and funnel bars carry Midnight text (at least 5.3:1), and Proposal and Negotiation carry white text (4.8:1 and 6.8:1).
+The stage fills are the same in both modes.
+In dark mode the column headers are tinted from `--well`, and the stage names are Sea Mist, because the darker Cerulean stages fall below 3:1 as text on their own tinted header; the swatch beside each name still shows the stage color.
+
+**Contrast.** Text meets at least 4.5:1 against what it sits on, and large figures and icons at least 3:1, in both modes.
+White text never sits on plain Raspberry (3.6:1) or plain Cerulean (4.0:1), only on their darkened versions, and muted text is 72% Midnight so it reaches 4.5:1 on white, the page and the pipeline columns.
+In dark mode Sea Green, Marigold, Coral and Lost grey are already light enough to be text, and Cerulean and Raspberry are lightened for text, as the brand asks.
+The page tells the browser which mode it is in (`color-scheme`), so scrollbars, date pickers and other native controls follow the mode.
 
 ### Surfaces and parts
 
-- Panels and cards are white with a 12 pixel radius, no outline and a very soft shadow.
+- Panels and cards are white with a 12 pixel radius, no outline and a very soft shadow in light mode, and black with the same radius and no shadow in dark mode.
   No single-edge borders, no rule along the top of the page, and gradients only for the line chart's area fill.
-- Table rows are separated by a light Midnight tint, not borders.
-- Buttons: primary is Sea Green with Midnight text, secondary is white with Midnight text, destructive is Raspberry with white text.
+- Table rows are separated by `--tint` (a light Midnight tint, or a faint Sea Mist one in dark mode), not borders.
+- Buttons: primary is Sea Green with Midnight text, secondary is the panel color with ink text (and a `--tint` fill in dark mode, so it shows on black), destructive is darkened Raspberry (`--alert-fill`) with white text.
+- Dialogs dim the page behind them, with Midnight at 35% in light mode and black at 60% in dark mode.
 - Focus is always visible, as a 2 pixel Cerulean ring.
 - Motion is short (150 to 200 ms) and turned off when the user prefers reduced motion.
-- Toasts are styled to the brand.
+- Toasts are styled to the brand and follow the mode.
+- Charts follow the mode: grid lines, axes, labels, tooltips and the area fill come from the tokens, and the series keep their brand colors.
 
 ### Words
 
@@ -351,6 +385,9 @@ Stage colors follow Decision 1.
 - TanStack Table for the tables, with sorting, search and paging done by the backend.
 - Recharts for the charts, dnd-kit for the board, Radix UI for dialogs, menus and pickers, Sonner for toasts, lucide-react for icons and date-fns for dates.
 - Styles from CSS variables holding the brand tokens, with Tailwind CSS for layout.
+- Dark mode needs no new dependency.
+  The choice is stored under `accountable-theme` in local storage, and a small inline script in `index.html` sets `data-theme` on the root element before the page draws.
+  The toggle updates the attribute and the stored value; if local storage can't be read or written, the app uses light mode and still lets the user switch for that visit.
 - Fonts are bundled with the app (through Fontsource), so it works with no internet connection.
 
 ### Backend
@@ -408,14 +445,14 @@ Dates are relative to the day it's seeded (Decision 8).
 ## Testing
 
 - **Backend (pytest):** each rule above, including stage changes, probability by hand, close dates on Won and Lost, late deals, follow-up windows, expected revenue, revenue by month, the funnel, the delete rule, card ordering and renumbering, search and sort, the seed and the API's speed.
-- **Frontend (Vitest):** money and date formatting, the stage colors, the forms' validation, the delete wording, the board's moves and the dashboard's helpers.
-- **End to end (Playwright, Chrome):** every section and action, including refresh and restart, the reset command, dragging cards by mouse and keyboard, every route at 360 to 2560 pixels with no sideways scroll, speed with 5,000 records, and no console errors on any screen.
+- **Frontend (Vitest):** money and date formatting, the stage colors, the theme choice and its storage, the forms' validation, the delete wording, the board's moves and the dashboard's helpers.
+- **End to end (Playwright, Chrome):** every section and action, including refresh and restart, the reset command, dragging cards by mouse and keyboard, every route at 360 to 2560 pixels with no sideways scroll, the dark mode toggle switching every section and being remembered after a reload, speed with 5,000 records, and no console errors on any screen.
 
 ## Not built
 
 - Sign-in, user accounts or several users, or a record of who did what.
 - Making Accountable available beyond the computer it runs on.
-- A dark mode.
+- Following the device's own dark mode setting.
 - AI features.
 - Email, calendar or phone integrations.
 - Currencies other than US dollars.
