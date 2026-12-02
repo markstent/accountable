@@ -15,7 +15,7 @@ import { stage as stageInfo } from '../lib/stages'
 import { Card } from './Card'
 
 // Each header's tint, and a stage name colour that reads on it (mockup B), from tokens.css.
-const TOKEN = {
+const STAGE_TOKEN = {
   new: 's-new',
   qualified: 's-qual',
   proposal: 's-prop',
@@ -85,10 +85,10 @@ export function Column({
   const empty = deals.length === 0
   return (
     <section className="col" aria-label={s.label} data-stage={column.stage}>
-      <div className="chead" style={{ background: `var(--${TOKEN[column.stage]}-head)` }}>
+      <div className="chead" style={{ background: `var(--${STAGE_TOKEN[column.stage]}-head)` }}>
         <div className="c1">
           <span className="sw" style={{ background: s.color }} />
-          <span className="cn" style={{ color: `var(--${TOKEN[column.stage]}-ink)` }}>
+          <span className="cn" style={{ color: `var(--${STAGE_TOKEN[column.stage]}-ink)` }}>
             {s.label}
             {!s.open && (
               <>

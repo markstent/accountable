@@ -31,9 +31,6 @@ describe('theme', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked')
     })
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
     expect(() => setTheme('dark')).not.toThrow()
     expect(getTheme()).toBe('dark')
   })

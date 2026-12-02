@@ -57,6 +57,14 @@ for (const mode of ['light', 'dark'] as const) {
           .evaluate((el) => ({ over: el.scrollWidth - el.clientWidth }))
         expect(bar.over, `${at}: the top bar overflows`).toBeLessThanOrEqual(0)
         await expect(page.locator('.theme-toggle'), `${at}: the toggle is hidden`).toBeVisible()
+        if (width >= 600) {
+          const gap = await page.evaluate(
+            () =>
+              document.querySelector('.nav')!.getBoundingClientRect().left -
+              document.querySelector('.brand')!.getBoundingClientRect().right,
+          )
+          expect(gap, `${at}: the nav has left the brand`).toBeLessThanOrEqual(32)
+        }
         if (mode === 'dark')
           await expect(page.locator('html'), at).toHaveAttribute('data-theme', 'dark')
 

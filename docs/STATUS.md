@@ -234,3 +234,9 @@ Phases 1 to 8 are built, including the hands-on walk-through in Chrome, and ever
   New tests: `tokens.test.ts` (resolves every token in both modes and checks 125 contrast pairings), `no-color-literals.test.ts`, `theme.test.ts` (including the inline script), `ThemeToggle.test.tsx`, a TopBar test, `e2e/theme.spec.ts`, and `e2e/responsive.spec.ts` now checks every route and width in dark mode too.
   Screenshots of the dashboard and the pipeline in both modes are in `docs/changes/dark-mode/`.
   `npm run check` passed (Vitest 430, pytest 281, Playwright 97).
+- 2026-12-02: Fixed the dark-mode review findings (branch `dark-mode`, reviewed against `docs/REVIEW.md`).
+  The toggle had moved the light-mode nav from beside the logo to the right end of the top bar, against Decision 11; the toggle now takes the `margin-left: auto` instead, and `e2e/responsive.spec.ts` checks the nav stays within 32 pixels of the brand at every width from 600 up.
+  The checked checkbox's Midnight tick, the last color named outside `tokens.css`, is now the `--check` token, and `no-color-literals.test.ts` also catches URL-encoded hex (`%23...`) in data URLs.
+  `TOKEN` in `Column.tsx` is now `STAGE_TOKEN`, and `theme.test.ts` no longer mocks a `getItem` that `theme.ts` never calls.
+  The four screenshots in `docs/changes/dark-mode/` were retaken with the nav in place.
+  `npm run check` passed (Vitest, pytest and Playwright 97).

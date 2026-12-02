@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 // Every color lives in tokens.css (docs/spec.md, Color tokens); anywhere else, a literal would
 // stay the same color when the mode changes.
 const SRC = path.resolve(__dirname, '..')
-const LITERAL = /#[0-9a-f]{3,8}\b|\brgba?\(/gi
+const LITERAL = /(#|%23)[0-9a-f]{3,8}\b|\brgba?\(/gi
 
 const sources = (readdirSync(SRC, { recursive: true }) as string[])
   .filter((f) => /\.(css|tsx?)$/.test(f))
@@ -25,5 +25,6 @@ describe('color literals', () => {
   })
   it('catches a literal', () => {
     expect('a { color: #fff; background: rgba(0, 0, 0, 0.1) }'.match(LITERAL)).toHaveLength(2)
+    expect(`url("data:image/svg+xml,stroke='%23073B4C'")`.match(LITERAL)).toHaveLength(1)
   })
 })
